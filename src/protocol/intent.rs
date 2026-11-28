@@ -29,8 +29,10 @@ pub struct Bid {
 /// FDC3 only requires at least one identifier. `ticker`, `isin` and `id` are
 /// standard identifier surfaces; `conxian_asset_id` is an optional Conxian
 /// extension and must never be required for interoperability.
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
 pub struct Fdc3Instrument {
+    #[serde(rename = "type", default = "default_instrument_context_type")]
+    pub context_type: String,
     #[serde(default)]
     pub ticker: String,
     #[serde(default)]
@@ -70,8 +72,25 @@ pub struct Fdc3Payment {
     pub network_routing: Option<HashMap<String, String>>,
 }
 
+fn default_instrument_context_type() -> String {
+    FDC3_INSTRUMENT_CONTEXT_TYPE.to_string()
+}
+
 fn default_payment_context_type() -> String {
     FDC3_PAYMENT_CONTEXT_TYPE.to_string()
+}
+
+impl Default for Fdc3Instrument {
+    fn default() -> Self {
+        Self {
+            context_type: FDC3_INSTRUMENT_CONTEXT_TYPE.to_string(),
+            ticker: String::new(),
+            name: None,
+            isin: None,
+            conxian_asset_id: String::new(),
+            id: HashMap::new(),
+        }
+    }
 }
 
 /// Status values defined by FDC3 `fdc3.transactionResult`.
@@ -168,6 +187,11 @@ impl Fdc3Instrument {
     /// `conxian_asset_id` is deliberately not sufficient on its own: a foreign
     /// FDC3 application cannot be expected to know a Conxian-internal identifier.
     pub fn validate(&self) -> Result<(), IntentError> {
+        if self.context_type != FDC3_INSTRUMENT_CONTEXT_TYPE {
+            return Err(IntentError::InvalidFdc3Instrument(format!(
+                "type must be {FDC3_INSTRUMENT_CONTEXT_TYPE}"
+            )));
+        }
         validate_optional_fdc3_text("instrument ticker", Some(self.ticker.as_str()))
             .map_err(IntentError::InvalidFdc3Instrument)?;
         validate_optional_fdc3_text("instrument name", self.name.as_deref())
@@ -480,6 +504,7 @@ mod tests {
     #[test]
     fn test_fdc3_instrument_validation_and_resolution() {
         let valid_instrument = Fdc3Instrument {
+            context_type: FDC3_INSTRUMENT_CONTEXT_TYPE.to_string(),
             ticker: "BTC".to_string(),
             name: Some("Bitcoin".to_string()),
             isin: None,
@@ -488,6 +513,20 @@ mod tests {
         };
 
         assert!(valid_instrument.validate().is_ok());
+        let wire = valid_instrument.to_json().unwrap();
+        assert!(wire.contains("\"type\":\"fdc3.instrument\""));
+        assert_eq!(
+            Fdc3Instrument::from_json(&wire).unwrap().context_type,
+            FDC3_INSTRUMENT_CONTEXT_TYPE
+        );
+        let wrong_type = Fdc3Instrument {
+            context_type: FDC3_PAYMENT_CONTEXT_TYPE.to_string(),
+            ..valid_instrument.clone()
+        };
+        assert!(matches!(
+            wrong_type.validate(),
+            Err(IntentError::InvalidFdc3Instrument(_))
+        ));
 
         let result =
             IntentManager::resolve_fdc3_intent_checked(&valid_instrument, 100000, "bc1qtest")
@@ -496,6 +535,7 @@ mod tests {
 
         // An ISIN-only context is valid FDC3 and must resolve without a ticker.
         let isin_only = Fdc3Instrument {
+            context_type: FDC3_INSTRUMENT_CONTEXT_TYPE.to_string(),
             ticker: String::new(),
             name: None,
             isin: Some("US0378331005".to_string()),
@@ -517,6 +557,7 @@ mod tests {
 
         // A Conxian-internal identifier alone is not a standard FDC3 identifier.
         let internal_only = Fdc3Instrument {
+            context_type: FDC3_INSTRUMENT_CONTEXT_TYPE.to_string(),
             ticker: "  ".to_string(),
             name: None,
             isin: None,
