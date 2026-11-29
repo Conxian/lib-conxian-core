@@ -67,6 +67,7 @@ pub mod control_model;
 pub mod deployment;
 pub mod fedimint;
 pub mod fee;
+pub mod jubilee;
 pub mod protocol;
 pub mod verifier;
 
@@ -87,6 +88,7 @@ pub mod core_types {
     pub use crate::enclave;
     pub use crate::fedimint;
     pub use crate::fee;
+    pub use crate::jubilee;
     pub use crate::lightning;
     pub use crate::protocol;
     pub use crate::rgb;
