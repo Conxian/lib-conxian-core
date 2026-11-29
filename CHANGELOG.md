@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Run native default/all-feature tests, coverage, dependency audit and SDK compatibility on staged promotion PRs, closing the verification gap exposed by the billing export regression (Business #1343/#1415).
 
 ### Added
+- Published the versioned machine-readable capability contract (`data/capability/v1.json`, contract `conxian.capability.known-identifiers` 1.0.0) generated from `ALL_CHAINS`/`ALL_CHAIN_FAMILIES`, with an embedded-artifact loader that rejects drift (`StaleArtifact`) and byte-equality tests. Adds `ConsumerCapabilityDeclaration` validation that fails closed on missing, stale, lossy and overstated consumer declarations, template fixtures for SDK/Nexus/Gateway/Wallet/Platform, and the `capability_consumer_check` example for downstream CI (Core #440). The artifact states known identifiers only; it grants no runtime, provider or production support.
 - Versioned offline billing catalog and shared legacy Gateway rates/Nexus tier definitions, with strict conformance checks. Configuration does not grant payment, entitlement, execution or production authority (Business #1343/#1390).
 - Development SDK consumption pins the exact 2.1.0 source revision containing provider-policy/key-parameter hardening; the published =2.0.17 companion compatibility contract remains separate. This does not establish hardware or production qualification.
 - Refactored all repo-wide markdown documentation files against actual code, dependencies, and test matrices (Session 85).
