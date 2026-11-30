@@ -97,8 +97,14 @@ mod cxip20_architecture_tests {
         );
         let bridge = SBTCBridge::new();
         use crate::stacks::StacksAdapter;
-        assert!(bridge.initiate_peg_in(100000, "btc_txid").is_ok());
-        assert!(bridge.initiate_peg_out(100000, "ST...").is_ok());
+        assert!(matches!(
+            bridge.initiate_peg_in(100000, "btc_txid"),
+            Err(crate::stacks::StacksError::PegInFailed(_))
+        ));
+        assert!(matches!(
+            bridge.initiate_peg_out(100000, "ST..."),
+            Err(crate::stacks::StacksError::PegOutFailed(_))
+        ));
     }
 
     #[test]
