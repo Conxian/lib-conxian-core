@@ -7,9 +7,10 @@ This repository follows Conxian's parent-level governance defaults (policy docs,
 `lib-conxian-core` is categorized as **Primary Strategic Platform Core (Tier 1)** within the Conxian ecosystem.
 
 - **Primary Audience:** Protocol engineers, security auditors, SDK integrators, and infrastructure builders.
-- **Response SLA:**
-  - **Non-Security Issues & Bug Reports:** Initial triage and response within **48 hours** (business days).
-  - **Security Vulnerabilities:** Initial acknowledgement within **48 hours** and triage within **5 business days** per [SECURITY.md](SECURITY.md).
+- **Support model:** Public support is community best-effort under the repository licence. There is no guaranteed response or resolution SLA.
+- **Non-binding targets:**
+  - **Non-Security Issues & Bug Reports:** Initial triage within **5 business days**.
+  - **Security Vulnerabilities:** Acknowledge within **3 business days** and triage within **10 business days** per [SECURITY.md](SECURITY.md).
 
 ## Where to get help
 
