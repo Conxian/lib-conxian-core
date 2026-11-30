@@ -49,7 +49,7 @@ Provide reusable protocol-support primitives for Bitcoin-native and Conxian-alig
 
 - **Categorization:** Primary Strategic Platform Core (Tier 1).
 - **Target Audience:** Core protocol developers, security auditors, and system integrators building on the Conxian ecosystem.
-- **Support Expectations:** Actively maintained with guaranteed 48-hour SLA for non-security issue triage and 48-hour acknowledgment / 5 business day triage SLA for security disclosures. See [SUPPORT.md](SUPPORT.md) and [SECURITY.md](SECURITY.md).
+- **Support Expectations:** Community best-effort with no guaranteed SLA. Non-binding targets are 5 business days for non-security triage, and 3 business days for security acknowledgement with 10 business days for triage. See [SUPPORT.md](SUPPORT.md) and [SECURITY.md](SECURITY.md).
 - **Ownership & Release Guidance:** Governed by strict CODEOWNERS policies and fail-closed automated release pipelines. See [docs/governance/REPO_OWNERSHIP.md](docs/governance/REPO_OWNERSHIP.md) and [docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md).
 
 ## Scope

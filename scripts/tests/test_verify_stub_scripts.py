@@ -134,9 +134,9 @@ class TestSecurityMdPolicy(unittest.TestCase):
         self.assertTrue(sec_path.exists(), "SECURITY.md must exist in repo root")
         content = sec_path.read_text(encoding="utf-8")
         self.assertIn("security@conxian.org", content)
-        self.assertIn("48 hours", content)
-        self.assertIn("5 business days", content)
-        self.assertIn("7 days", content)
+        self.assertIn("3 business days", content)
+        self.assertIn("10 business days", content)
+        self.assertIn("14 days", content)
         self.assertIn("Zero Secret Egress", content)
         self.assertIn("Fail-Closed", content)
 
