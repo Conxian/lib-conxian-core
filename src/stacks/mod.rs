@@ -131,17 +131,9 @@ impl StacksAdapter for SBTCBridge {
             return Err(StacksError::InvalidTransaction);
         }
 
-        let intent = SBTCIntent {
-            intent_id: format!("sbtc-pegin-{}", btc_txid.trim()),
-            amount_sats,
-            stacks_address: "ST123...".to_string(), // Placeholder
-            bitcoin_txid: Some(btc_txid.trim().to_string()),
-            state: SBTCState::BitcoinConfirmed,
-            created_at_epoch: 1718363200, // Placeholder
-        };
-
-        intent.validate()?;
-        Ok(intent)
+        Err(StacksError::PegInFailed(
+            "sBTC peg-in requires a live Stacks signer and transaction builder; Core does not provide one".into(),
+        ))
     }
 
     fn initiate_peg_out(
@@ -156,17 +148,9 @@ impl StacksAdapter for SBTCBridge {
             return Err(StacksError::InvalidAddress);
         }
 
-        let intent = SBTCIntent {
-            intent_id: format!("sbtc-pegout-{}", stacks_address.trim()),
-            amount_sats,
-            stacks_address: stacks_address.trim().to_string(),
-            bitcoin_txid: None,
-            state: SBTCState::Pending,
-            created_at_epoch: 1718363200, // Placeholder
-        };
-
-        intent.validate()?;
-        Ok(intent)
+        Err(StacksError::PegOutFailed(
+            "sBTC peg-out requires a live Stacks signer and transaction builder; Core does not provide one".into(),
+        ))
     }
 
     fn get_status(&self, intent_id: &str) -> Result<SBTCState, StacksError> {
@@ -194,21 +178,21 @@ mod tests {
     }
 
     #[test]
-    fn test_sbtc_pegin_interface() {
+    fn test_sbtc_pegin_fails_closed_without_signer() {
         let bridge = SBTCBridge::new();
-        let intent = bridge.initiate_peg_in(1000000, "abc123").unwrap();
-        assert_eq!(intent.amount_sats, 1000000);
-        assert_eq!(intent.state, SBTCState::BitcoinConfirmed);
-        assert!(intent.validate().is_ok());
+        assert!(matches!(
+            bridge.initiate_peg_in(1000000, "abc123"),
+            Err(StacksError::PegInFailed(_))
+        ));
     }
 
     #[test]
-    fn test_sbtc_pegout_interface() {
+    fn test_sbtc_pegout_fails_closed_without_signer() {
         let bridge = SBTCBridge::new();
-        let intent = bridge.initiate_peg_out(500000, "ST_ADDRESS").unwrap();
-        assert_eq!(intent.stacks_address, "ST_ADDRESS");
-        assert_eq!(intent.state, SBTCState::Pending);
-        assert!(intent.validate().is_ok());
+        assert!(matches!(
+            bridge.initiate_peg_out(500000, "ST_ADDRESS"),
+            Err(StacksError::PegOutFailed(_))
+        ));
     }
 
     #[test]
