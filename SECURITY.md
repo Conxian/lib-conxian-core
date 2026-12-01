@@ -39,13 +39,13 @@ When reporting a vulnerability, please include:
 
 ---
 
-## Response SLAs
+## Response Targets
 
-We are committed to responding to security reports promptly and transparently:
+Public security support is best-effort and does not create a guaranteed SLA. We aim to meet these non-binding targets:
 
-- **Acknowledgment**: Within **48 hours** of initial receipt.
-- **Triage & Initial Assessment**: Within **5 business days**.
-- **Status Updates**: Every **7 days** until resolution or release of patch.
+- **Acknowledgment**: Within **3 business days** of initial receipt.
+- **Triage & Initial Assessment**: Within **10 business days**.
+- **Status Updates**: Every **14 days** while the report is open, when there is material progress to share.
 - **Public Disclosure**: Coordinated disclosure after fix validation and patch deployment (typically 30-90 days depending on severity).
 
 ---

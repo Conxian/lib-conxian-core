@@ -112,10 +112,10 @@ fn representative_adapter_dtos_round_trip_and_remain_structural_only() {
                 assert_stacks_error(bridge.initiate_peg_in(1, ""), &invalid_peg_in);
                 let invalid_peg_out: String = expected(case, "invalid_peg_out");
                 assert_stacks_error(bridge.initiate_peg_out(1, ""), &invalid_peg_out);
-                let generated = bridge
-                    .initiate_peg_in(500_000, "fixture-btc-txid")
-                    .expect("dummy sBTC peg-in intent");
-                assert_eq!(generated.created_at_epoch, expected_epoch);
+                assert!(matches!(
+                    bridge.initiate_peg_in(500_000, "fixture-btc-txid"),
+                    Err(StacksError::PegInFailed(_))
+                ));
             }
             "rgb_rollout" => {
                 for mode_case in case["cases"].as_array().expect("RGB rollout cases") {
