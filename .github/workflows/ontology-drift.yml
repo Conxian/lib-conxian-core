@@ -11,11 +11,14 @@ name: Ontology drift
 # change — otherwise this job fails and tells you exactly which variant is new.
 
 on:
+  # NOTE: no `paths:` filter on pull_request, deliberately.
+  #
+  # This check is a REQUIRED status check on main/staged/dev. A path-filtered
+  # workflow does not run on PRs that touch other files, so the required check
+  # would never report and the PR would block forever. The job is a Python script
+  # over two checkouts (seconds), so running it on every PR is cheaper than the
+  # deadlock it avoids.
   pull_request:
-    paths:
-      - "src/fee.rs"
-      - "src/control_model/trust.rs"
-      - ".github/workflows/ontology-drift.yml"
   push:
     branches: [main, staged, dev]
     paths:
