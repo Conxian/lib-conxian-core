@@ -1,0 +1,69 @@
+name: Ontology drift
+
+# Catches drift at the PR that causes it, rather than up to 24 hours later in the
+# governance repo. The estate ontology binds each closed vocabulary to the file and
+# symbol that defines it; this job re-reads those symbols from THIS repository and
+# fails if they no longer match.
+#
+# Canon direction: lib-conxian-core is the source of truth for these enums
+# (conxian_market/src/core_types.ts declares itself a mirror). So when you add a
+# variant here, the ontology must be updated in Conxian/.github-private in the same
+# change — otherwise this job fails and tells you exactly which variant is new.
+
+on:
+  pull_request:
+    paths:
+      - "src/fee.rs"
+      - "src/control_model/trust.rs"
+      - ".github/workflows/ontology-drift.yml"
+  push:
+    branches: [main, staged, dev]
+    paths:
+      - "src/fee.rs"
+      - "src/control_model/trust.rs"
+      - ".github/workflows/ontology-drift.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ontology-drift:
+    name: Bound enums match the estate ontology
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+        with:
+          path: checkouts/lib-conxian-core
+
+      - name: Checkout governance repo (estate ontology)
+        uses: actions/checkout@v4
+        with:
+          repository: Conxian/.github-private
+          token: ${{ secrets.ORG_RECONCILE_PAT }}
+          path: gov
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bound enums match the ontology
+        run: |
+          python3 gov/scripts/ontology/ontology_tool.py check-code \
+            --checkouts checkouts \
+            --only lib-conxian-core
+
+      - name: Explain a failure
+        if: failure()
+        run: |
+          echo "::error::A bound enum in this repository no longer matches the estate ontology."
+          echo "The ontology lives at Conxian/.github-private/ontology/conxian_ontology.json."
+          echo "If you intentionally added or removed a variant, update the ontology in the same change:"
+          echo "  - edit ontology/conxian_ontology.json"
+          echo "  - run: python3 scripts/ontology/ontology_tool.py emit --out-dir ontology/generated"
+          echo "  - commit the regenerated artefacts"
+          echo "Do not weaken the check to make it pass."
