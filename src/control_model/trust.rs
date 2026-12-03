@@ -183,6 +183,7 @@ pub enum TrustTier {
     Managed,
     Expedient,
     ObserverOnly,
+    Sandboxed,
 }
 
 impl TrustTier {
