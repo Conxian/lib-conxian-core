@@ -376,6 +376,47 @@
       "profile_set_version": "1.0.0",
       "target": {
         "kind": "family",
+        "family": "zk_rollup"
+      },
+      "profile_revision": 1,
+      "effective_date": "2026-07-30",
+      "governance_ref": "github:Conxian/lib-conxian-core#177",
+      "evidence_refs": [],
+      "rationale": "No approved evidence-backed canonical score has been adopted; this profile is explicitly not_assessed pending the documented review process.",
+      "assessment": {
+        "status": "not_assessed",
+        "dimensions": {
+          "data_availability_score": {
+            "state": "not_assessed"
+          },
+          "settlement_score": {
+            "state": "not_assessed"
+          },
+          "bridge_score": {
+            "state": "not_assessed"
+          },
+          "exit_mechanism_score": {
+            "state": "not_assessed"
+          },
+          "operator_dependency_score": {
+            "state": "not_assessed"
+          },
+          "decentralization_score": {
+            "state": "not_assessed"
+          }
+        },
+        "overall": {
+          "state": "not_assessed"
+        }
+      },
+      "static_policy": null,
+      "rail_metadata": null
+    },
+    {
+      "schema_version": 1,
+      "profile_set_version": "1.0.0",
+      "target": {
+        "kind": "family",
         "family": "alt_layer1"
       },
       "profile_revision": 1,
@@ -2091,7 +2132,7 @@
       "target": {
         "kind": "chain",
         "chain": "starknet",
-        "family": "alt_rollup"
+        "family": "zk_rollup"
       },
       "profile_revision": 1,
       "effective_date": "2026-07-30",

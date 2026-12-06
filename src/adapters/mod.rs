@@ -63,6 +63,16 @@ pub(crate) fn unavailable_state_root(chain: &str) -> Result<String, StateProofEr
     })
 }
 
+fn is_base58_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() && !matches!(c, '0' | 'O' | 'I' | 'l')
+}
+
+fn decode_base58_len(address: &str) -> Option<usize> {
+    bitcoin::base58::decode(address)
+        .ok()
+        .map(|bytes| bytes.len())
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TxParams {
     pub amount_sats: u64,
@@ -108,7 +118,17 @@ impl UniversalChainAdapter for BitcoinAdapter {
     }
 
     fn validate_address(&self, address: &str) -> Result<(), String> {
-        if address.starts_with("bc1") || address.starts_with("1") || address.starts_with("3") {
+        let bech32 = (address.starts_with("bc1")
+            || address.starts_with("tb1")
+            || address.starts_with("bcrt1"))
+            && (8..=90).contains(&address.len())
+            && address
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit());
+        let base58 = (address.starts_with('1') || address.starts_with('3'))
+            && (26..=35).contains(&address.len())
+            && address.chars().all(is_base58_char);
+        if bech32 || base58 {
             Ok(())
         } else {
             Err("Invalid Bitcoin address".to_string())
@@ -194,7 +214,17 @@ impl UniversalChainAdapter for CosmosAdapter {
     }
 
     fn validate_address(&self, address: &str) -> Result<(), String> {
-        if (address.starts_with("cosmos") || address.starts_with("osmo")) && address.len() >= 39 {
+        let Some((hrp, data)) = address.split_once('1') else {
+            return Err("Invalid Cosmos/IBC address: must be bech32".to_string());
+        };
+        let valid = !hrp.is_empty()
+            && hrp.chars().all(|c| c.is_ascii_lowercase())
+            && data.len() >= 6
+            && address.len() <= 90
+            && data
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit());
+        if valid {
             Ok(())
         } else {
             Err("Invalid Cosmos/IBC address: must be bech32 with valid prefix".to_string())
@@ -237,16 +267,9 @@ impl UniversalChainAdapter for SolanaAdapter {
     }
 
     fn validate_address(&self, address: &str) -> Result<(), String> {
-        if address.len() >= 32
-            && address.len() <= 44
-            && !address.contains('0')
-            && !address.contains('O')
-            && !address.contains('I')
-            && !address.contains('l')
-        {
-            Ok(())
-        } else {
-            Err("Invalid Solana address: must be valid Base58 public key".to_string())
+        match decode_base58_len(address) {
+            Some(32) => Ok(()),
+            _ => Err("Invalid Solana address: must be a 32-byte Base58 public key".to_string()),
         }
     }
 
@@ -282,13 +305,13 @@ impl UniversalChainAdapter for MoveAdapter {
     }
 
     fn validate_address(&self, address: &str) -> Result<(), String> {
-        if address.starts_with("0x") && (address.len() == 66 || address.len() == 64) {
+        let Some(hex) = address.strip_prefix("0x") else {
+            return Err("Invalid Move address: expected 0x-prefixed hex".to_string());
+        };
+        if !hex.is_empty() && hex.len() <= 64 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
             Ok(())
         } else {
-            Err(
-                "Invalid Move address: expected 0x followed by 64 hex characters (Aptos/Sui)"
-                    .to_string(),
-            )
+            Err("Invalid Move address: expected 0x followed by 1-64 hex characters".to_string())
         }
     }
 
@@ -491,8 +514,10 @@ impl UniversalChainAdapter for MergeMinedAdapter {
     }
 
     fn validate_address(&self, address: &str) -> Result<(), String> {
-        let is_evm = address.starts_with("0x") && address.len() == 42;
-        let is_legacy = address.len() >= 26 && address.len() <= 35;
+        let is_evm = address.starts_with("0x")
+            && address.len() == 42
+            && address[2..].chars().all(|c| c.is_ascii_hexdigit());
+        let is_legacy = matches!(decode_base58_len(address), Some(25));
         if is_evm || is_legacy {
             Ok(())
         } else {
@@ -562,7 +587,7 @@ impl UniversalChainAdapter for RollupAdapter {
     }
 }
 
-/// Adapter for alternative rollups (BOB, Merlin, Bsquared, Hemi, Corn, Rollux, Starknet).
+/// Adapter for alternative EVM rollups (BOB, Merlin, Bsquared, Hemi, Corn, Rollux).
 pub struct AltRollupAdapter {
     pub chain: Chain,
 }
@@ -604,6 +629,56 @@ impl UniversalChainAdapter for AltRollupAdapter {
 
     fn get_state_root(&self) -> Result<String, StateProofError> {
         unavailable_state_root("alt-rollup")
+    }
+}
+
+/// Adapter for Starknet, a Cairo-VM validity rollup.
+///
+/// Starknet addresses are felt252 values rendered as `0x` plus up to 64 hex
+/// digits, not EVM 20-byte addresses. Core has no audited STARK verifier
+/// wired in, so state proofs fail closed.
+pub struct StarknetAdapter;
+
+impl UniversalChainAdapter for StarknetAdapter {
+    fn family(&self) -> ChainFamily {
+        ChainFamily::ZkRollup
+    }
+
+    fn chain(&self) -> Chain {
+        Chain::Starknet
+    }
+
+    fn validate_address(&self, address: &str) -> Result<(), String> {
+        let Some(hex) = address.strip_prefix("0x") else {
+            return Err("Invalid Starknet address: expected 0x-prefixed felt".to_string());
+        };
+        if !hex.is_empty() && hex.len() <= 64 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
+            Ok(())
+        } else {
+            Err("Invalid Starknet address: expected 0x followed by 1-64 hex characters".to_string())
+        }
+    }
+
+    fn estimate_fee(&self, tx_params: &TxParams) -> Result<u64, String> {
+        let base_fee = 2000u64;
+        let data_fee = tx_params
+            .data
+            .as_ref()
+            .map(|d| d.len() as u64 * 10)
+            .unwrap_or(0);
+        Ok(base_fee + data_fee)
+    }
+
+    fn trust_tier(&self) -> TrustTier {
+        TrustTier::Managed
+    }
+
+    fn verify_state_proof(&self, state_root: &str, proof: &str) -> Result<bool, StateProofError> {
+        reject_unverified_state_proof("starknet", state_root, proof)
+    }
+
+    fn get_state_root(&self) -> Result<String, StateProofError> {
+        unavailable_state_root("starknet")
     }
 }
 
@@ -700,10 +775,9 @@ impl UniversalChainAdapter for SubstrateAdapter {
     }
 
     fn validate_address(&self, address: &str) -> Result<(), String> {
-        if address.len() >= 47 && address.len() <= 49 {
-            Ok(())
-        } else {
-            Err("Invalid Substrate address: expected SS58 format (47-49 chars)".to_string())
+        match decode_base58_len(address) {
+            Some(35) | Some(36) => Ok(()),
+            _ => Err("Invalid Substrate address: expected SS58 format".to_string()),
         }
     }
 
@@ -758,9 +832,23 @@ mod tests {
             chain: Chain::CosmosHub,
         };
         assert!(adapter
-            .validate_address("cosmos1q...long_enough_address_39_chars")
+            .validate_address("cosmos1abcdefghijklmnopqrstuvwxyz012345")
             .is_ok());
         assert!(adapter.validate_address("too_short").is_err());
+        assert!(adapter.validate_address("cosmos1UPPERCASE").is_err());
+    }
+
+    #[test]
+    fn test_cosmos_adapter_accepts_non_cosmos_hrps() {
+        let adapter = CosmosAdapter {
+            chain: Chain::Celestia,
+        };
+        assert!(adapter
+            .validate_address("celestia1abcdefghijklmnopqrstuvwxyz012345")
+            .is_ok());
+        assert!(adapter
+            .validate_address("osmo1abcdefghijklmnopqrstuvwxyz012345")
+            .is_ok());
     }
 
     #[test]
@@ -770,8 +858,12 @@ mod tests {
             .validate_address("H6AR6iE_not_really_base58_but_right_length")
             .is_err());
         assert!(adapter
-            .validate_address("H6AR6iE78245782457824578245782457824578")
+            .validate_address("So11111111111111111111111111111111111111112")
             .is_ok());
+        assert!(adapter
+            .validate_address("11111111111111111111111111111111")
+            .is_ok());
+        assert!(adapter.validate_address("1111").is_err());
     }
 
     #[test]
@@ -781,6 +873,48 @@ mod tests {
         };
         let long_addr = format!("0x{}", "a".repeat(64));
         assert!(adapter.validate_address(&long_addr).is_ok());
+        assert!(adapter.validate_address("0x1").is_ok());
+        assert!(adapter
+            .validate_address(&format!("0x{}", "a".repeat(65)))
+            .is_err());
+        assert!(adapter.validate_address("0xzz").is_err());
+    }
+
+    #[test]
+    fn test_bitcoin_adapter_rejects_malformed() {
+        let adapter = BitcoinAdapter;
+        assert!(adapter
+            .validate_address("bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh")
+            .is_ok());
+        assert!(adapter
+            .validate_address("1BoatSLRHtKNngkdXEeobR76b53LETtpyT")
+            .is_ok());
+        assert!(adapter.validate_address("bc1q").is_err());
+        assert!(adapter.validate_address("1").is_err());
+        assert!(adapter.validate_address("bc1q_babylon").is_err());
+    }
+
+    #[test]
+    fn test_starknet_adapter_validation() {
+        let adapter = StarknetAdapter;
+        assert_eq!(adapter.family(), ChainFamily::ZkRollup);
+        assert_eq!(adapter.chain(), Chain::Starknet);
+        assert_eq!(adapter.trust_tier(), TrustTier::Managed);
+        assert!(adapter
+            .validate_address("0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7")
+            .is_ok());
+        assert!(adapter.validate_address("0x1").is_ok());
+        // A 40-hex EVM address is syntactically a valid felt; the regression
+        // being guarded is the old 42-character cap, not felt length.
+        assert!(adapter
+            .validate_address("0x1111111111111111111111111111111111111111")
+            .is_ok());
+        assert!(adapter.validate_address("0x").is_err());
+        assert!(adapter.validate_address("049d36").is_err());
+        assert!(adapter
+            .validate_address(&format!("0x{}", "a".repeat(65)))
+            .is_err());
+        assert!(adapter.validate_address("0xzz").is_err());
     }
 
     #[test]
@@ -822,8 +956,9 @@ mod tests {
         let hybrid = HybridAdapter {
             chain: Chain::InternetComputer,
         };
+        let starknet = StarknetAdapter;
 
-        let adapters: [&dyn UniversalChainAdapter; 15] = [
+        let adapters: [&dyn UniversalChainAdapter; 16] = [
             &bitcoin,
             &evm,
             &cosmos,
@@ -839,6 +974,7 @@ mod tests {
             &alt_rollup,
             &alt_l1,
             &hybrid,
+            &starknet,
         ];
 
         for adapter in adapters {

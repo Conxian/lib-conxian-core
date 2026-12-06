@@ -688,6 +688,7 @@ fn chain_family_name(family: &ChainFamily) -> &'static str {
         ChainFamily::Anchor => "anchor",
         ChainFamily::Rollup => "rollup",
         ChainFamily::AltRollup => "alt_rollup",
+        ChainFamily::ZkRollup => "zk_rollup",
         ChainFamily::AltLayer1 => "alt_layer1",
         ChainFamily::Csv => "csv",
         ChainFamily::Evm => "evm",

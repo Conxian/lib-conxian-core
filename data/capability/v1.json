@@ -25,6 +25,7 @@
     "anchor",
     "rollup",
     "alt_rollup",
+    "zk_rollup",
     "alt_layer1",
     "csv",
     "evm",
@@ -169,7 +170,7 @@
     },
     {
       "chain": "starknet",
-      "family": "alt_rollup"
+      "family": "zk_rollup"
     },
     {
       "chain": "ethereum",
