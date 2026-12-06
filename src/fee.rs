@@ -23,7 +23,8 @@ pub enum SettlementRail {
     Babylon,
     Fedimint,
     Lightning,
-    AlexStacks,
+    /// Stacks DEX settlement (venue-neutral; formerly `AlexStacks`).
+    StacksDex,
     EvmErc8183,
 }
 
@@ -188,7 +189,7 @@ pub fn rail_cost_estimate(rail: SettlementRail) -> u64 {
         SettlementRail::Fedimint => 20,    // e-cash, near-zero transfer
         SettlementRail::Rgb => 250,        // Bitcoin OP_RETURN anchor
         SettlementRail::Sbtc => 300,       // Bitcoin L1 peg + Stacks tx
-        SettlementRail::AlexStacks => 40,  // Stacks tx ~sub-cent
+        SettlementRail::StacksDex => 40,   // Stacks DEX settlement tx ~sub-cent
         SettlementRail::Babylon => 40,     // Cosmos tx ~sub-cent
         SettlementRail::EvmErc8183 => 60,  // L2 gas + L1 data (Base/Arb/Opt)
     }
@@ -357,12 +358,21 @@ mod tests {
     fn rail_floors_are_ordered() {
         assert_eq!(rail_default_flat_floor(SettlementRail::Lightning), 10);
         assert_eq!(rail_default_flat_floor(SettlementRail::Fedimint), 25);
-        assert_eq!(rail_default_flat_floor(SettlementRail::AlexStacks), 50);
+        assert_eq!(rail_default_flat_floor(SettlementRail::StacksDex), 50);
         assert_eq!(rail_default_flat_floor(SettlementRail::Babylon), 50);
         assert_eq!(rail_default_flat_floor(SettlementRail::EvmErc8183), 75);
         assert_eq!(rail_default_flat_floor(SettlementRail::Statechain), 125);
         assert_eq!(rail_default_flat_floor(SettlementRail::Rgb), 312);
         assert_eq!(rail_default_flat_floor(SettlementRail::Sbtc), 375);
+    }
+
+    #[test]
+    fn stacks_dex_wire_name_is_debranded() {
+        assert_eq!(
+            serde_json::to_string(&SettlementRail::StacksDex).unwrap(),
+            "\"stacks_dex\""
+        );
+        assert!(serde_json::from_str::<SettlementRail>("\"alex_stacks\"").is_err());
     }
 
     #[test]
