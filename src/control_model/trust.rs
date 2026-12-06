@@ -103,8 +103,10 @@ pub enum ChainFamily {
     Anchor,
     /// Bitcoin rollups (Citrea, Alpen, Alkanes).
     Rollup,
-    /// Alternative rollup designs (BOB, Merlin, Bsquared, Hemi, Corn, Rollux, Starknet).
+    /// Alternative EVM rollup designs (BOB, Merlin, Bsquared, Hemi, Corn, Rollux).
     AltRollup,
+    /// Validity rollups with a non-EVM VM and a STARK proof model (Starknet/Cairo).
+    ZkRollup,
     /// Alternative Layer-1 chains with Bitcoin bridging (BEVM, GOAT).
     AltLayer1,
     /// Client-side validation protocols (RGB).
@@ -157,7 +159,7 @@ impl Chain {
             Self::Flashnet => ChainFamily::Hybrid,
             Self::InternetComputer => ChainFamily::Hybrid,
             Self::Rgb => ChainFamily::Csv,
-            Self::Starknet => ChainFamily::AltRollup,
+            Self::Starknet => ChainFamily::ZkRollup,
             // ── Cross-ecosystem ──
             Self::Ethereum | Self::Base | Self::Arbitrum | Self::Optimism | Self::Polygon => {
                 ChainFamily::Evm

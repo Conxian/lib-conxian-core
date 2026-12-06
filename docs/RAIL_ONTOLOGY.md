@@ -14,7 +14,7 @@ and the TypeScript product surface.
 
 ## Settlement rails (8 destinations)
 
-Statechain, sBTC, RGB, Babylon, Fedimint, Lightning, AlexStacks, EVM/ERC-8183.
+Statechain, sBTC, RGB, Babylon, Fedimint, Lightning, StacksDex, EVM/ERC-8183.
 
 ## Bridge transports (6)
 
