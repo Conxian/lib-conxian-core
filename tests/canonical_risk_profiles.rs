@@ -136,13 +136,13 @@ fn canonical_artifact_is_a_valid_json_golden_with_exact_coverage() {
     assert_eq!(roundtrip, source);
     assert_eq!(set.schema_version, RISK_PROFILE_SCHEMA_VERSION);
     assert_eq!(set.profile_set_version, CANONICAL_RISK_PROFILE_SET_VERSION);
-    assert_eq!(set.profiles.len(), 17 + 48);
+    assert_eq!(set.profiles.len(), 18 + 48);
     assert_eq!(
         set.profiles
             .iter()
             .filter(|profile| matches!(profile.target, RiskTarget::Family { .. }))
             .count(),
-        17
+        18
     );
     assert_eq!(
         set.profiles
@@ -572,7 +572,7 @@ fn all_current_chain_family_mappings_are_explicitly_checked() {
         (Chain::Merlin, ChainFamily::AltRollup),
         (Chain::Rgb, ChainFamily::Csv),
         (Chain::Rollux, ChainFamily::AltRollup),
-        (Chain::Starknet, ChainFamily::AltRollup),
+        (Chain::Starknet, ChainFamily::ZkRollup),
         // ── Cross-ecosystem ──
         (Chain::Ethereum, ChainFamily::Evm),
         (Chain::Base, ChainFamily::Evm),
