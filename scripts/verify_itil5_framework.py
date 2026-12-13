@@ -23,7 +23,7 @@ FRAMEWORK_FILES = [
 ]
 
 SERVICE_NAMES = ["lib-conxian-core", "enclave-feature"]
-RUNBOOK_MARKERS = [".github/workflows/crates-publish.yml", "RELEASING.md", "CHANGELOG.md"]
+RUNBOOK_MARKERS = [".github/workflows/crates-publish.yml", "CONTRIBUTING.md", "CHANGELOG.md"]
 WORKFLOW = ".github/workflows/itil5-guard.yml"
 
 SECRET_PATTERNS = [
