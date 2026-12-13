@@ -30,3 +30,11 @@ Closes #
 - [x] I verified unit tests and integration tests pass cleanly (`cargo test --workspace`).
 - [x] I verified no secret exposure, unindexed build artifacts, or architectural contamination.
 - [x] I updated relevant research documentation and governance scorecards.
+
+## ITIL change record
+
+- **Change type:** standard / normal / emergency
+- **Service(s) affected:** <!-- from docs/operations/SERVICE_CATALOGUE.md -->
+- **Risk and blast radius:**
+- **Rollback:** <!-- exact workflow, revert or command -->
+- **Verification / evidence:** <!-- checks, run IDs, probes -->
