@@ -46,7 +46,7 @@ record if the cause is not understood.
 
 - Deploy workflow: `.github/workflows/crates-publish.yml`
 - Related records and commands:
-- `RELEASING.md`
+- `CONTRIBUTING.md`
 - `CHANGELOG.md`
 
 ## 6. Post-deploy
