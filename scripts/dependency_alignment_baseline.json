@@ -167,18 +167,20 @@
     "ecdsa": {
       "allowed": [
         "0.16.9",
-        "0.17.0"
+        "0.17.0",
+        "0.17.1"
       ],
-      "default": "0.17.0",
+      "default": "0.17.1",
       "reason": "transitive duplicate; parent crates pin different majors",
       "removal": "remove when parent crates converge on the default"
     },
     "elliptic-curve": {
       "allowed": [
         "0.13.8",
-        "0.14.1"
+        "0.14.1",
+        "0.14.3"
       ],
-      "default": "0.14.1",
+      "default": "0.14.3",
       "reason": "transitive duplicate; parent crates pin different majors",
       "removal": "remove when parent crates converge on the default"
     },
