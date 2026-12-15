@@ -177,9 +177,10 @@
     "elliptic-curve": {
       "allowed": [
         "0.13.8",
-        "0.14.1"
+        "0.14.1",
+        "0.14.3"
       ],
-      "default": "0.14.1",
+      "default": "0.14.3",
       "reason": "transitive duplicate; parent crates pin different majors",
       "removal": "remove when parent crates converge on the default"
     },
