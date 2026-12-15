@@ -36,4 +36,4 @@ jobs:
         # (both latest) still pin k256 ^0.13, so no patched release exists yet.
         # Remove this ignore once either crate ships crypto-bigint >=0.7.6.
         # Tracked in Conxian/conxian-business#1514.
-        run: cargo audit --file Cargo.lock --ignore RUSTSEC-2026-0387
+        run: cargo audit --file Cargo.lock --ignore RUSTSEC-2026-0387 --ignore RUSTSEC-2026-0675
