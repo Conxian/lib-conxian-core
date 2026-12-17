@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.4.0] - 2026-12-17
+
 ### Changed
 - **Breaking:** Renamed `SettlementRail::AlexStacks` to `SettlementRail::StacksDex` (serde name `alex_stacks` → `stacks_dex`) to de-brand the venue rail; ALEX is one Stacks DEX implementation, not the rail. Consumers that match the variant or parse the serde string must update; schedule the next release as a minor bump (`0.4.0`). Cost estimate stays 40 sats and the default flat floor stays 50 sats (Core #657).
 
