@@ -146,7 +146,7 @@ cargo package -p lib-conxian-core-enclave --locked --allow-dirty --no-verify
 
 The add-on package check is a release/package dry-run for the workspace
 member. Its manifest keeps the local path for workspace builds and declares
-the compatible published Core requirement `lib-conxian-core = "0.3.3"` so Cargo
+the compatible published Core requirement `lib-conxian-core = "0.4.0"` so Cargo
 can produce a registry-ready package manifest. The check requires Core `0.3.3`
 to be available from the configured registry; before that publication Cargo
 must reject resolution rather than silently selecting the older published
