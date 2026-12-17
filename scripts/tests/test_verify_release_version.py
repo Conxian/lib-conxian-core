@@ -535,6 +535,42 @@ class ReleaseVersionGuardTests(unittest.TestCase):
         self.assertTrue(any("already contains" in error for error in errors))
         self.assertTrue(any("already exists" in error for error in errors))
 
+    def test_pre_publish_allows_existing_release_when_crate_is_absent(self) -> None:
+        temporary, root = self.repo()
+        self.addCleanup(temporary.cleanup)
+        github = FakeGitHub(release={"tag_name": TAG, "draft": False})
+
+        errors = guard.verify_phase(
+            root,
+            "pre-publish",
+            tag=TAG,
+            repository="Conxian/lib-conxian-core",
+            source_revision=COMMIT,
+            registry=FakeRegistry(),
+            github=github,
+            allow_existing_release=True,
+        )
+
+        self.assertEqual(errors, [])
+
+    def test_pre_publish_still_rejects_existing_crate_with_allow_existing_release(self) -> None:
+        temporary, root = self.repo()
+        self.addCleanup(temporary.cleanup)
+        github = FakeGitHub(release={"tag_name": TAG, "draft": False})
+
+        errors = guard.verify_phase(
+            root,
+            "pre-publish",
+            tag=TAG,
+            repository="Conxian/lib-conxian-core",
+            source_revision=COMMIT,
+            registry=FakeRegistry(published=VERSION),
+            github=github,
+            allow_existing_release=True,
+        )
+
+        self.assertTrue(any("already contains" in error for error in errors))
+
     def test_pre_publish_rejects_exact_yanked_candidate(self) -> None:
         temporary, root = self.repo()
         self.addCleanup(temporary.cleanup)
