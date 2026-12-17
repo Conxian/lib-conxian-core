@@ -3423,7 +3423,7 @@ checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
 
 [[package]]
 name = "lib-conxian-core"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -3447,7 +3447,7 @@ dependencies = [
 
 [[package]]
 name = "lib-conxian-core-enclave"
-version = "0.1.0"
+version = "0.4.1"
 dependencies = [
  "conxius-enclave-sdk 2.0.17 (registry+https://github.com/rust-lang/crates.io-index)",
  "hex",
@@ -3459,7 +3459,7 @@ dependencies = [
 
 [[package]]
 name = "lib-conxian-core-fuzz"
-version = "0.0.0"
+version = "0.4.1"
 dependencies = [
  "lib-conxian-core",
  "libfuzzer-sys",
@@ -3470,7 +3470,7 @@ dependencies = [
 
 [[package]]
 name = "lib-conxian-core-integration"
-version = "0.0.0"
+version = "0.4.1"
 dependencies = [
  "chrono",
  "lib-conxian-core",
@@ -3480,7 +3480,7 @@ dependencies = [
 
 [[package]]
 name = "lib-conxian-core-sdk-compat"
-version = "0.0.0"
+version = "0.4.1"
 dependencies = [
  "conxius-enclave-sdk 2.0.17 (git+https://github.com/Conxian/conxius-enclave-sdk?tag=v2.0.17)",
  "lib-conxian-core",
