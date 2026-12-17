@@ -68,6 +68,13 @@ jobs:
               raise SystemExit(1)
           PY
 
+          # The guard tooling has to come from the dispatched ref, not from the tag. A tag is
+          # immutable once cut, so a guard fix that lands later can never reach an older tag and
+          # the publish stays blocked for good. The crate source still comes from the tag.
+          rm -rf "$RUNNER_TEMP/release-tooling"
+          mkdir -p "$RUNNER_TEMP/release-tooling"
+          cp -a scripts "$RUNNER_TEMP/release-tooling/scripts"
+
           git fetch --force origin "refs/tags/${RELEASE_TAG}:refs/tags/${RELEASE_TAG}"
           git checkout --detach "refs/tags/${RELEASE_TAG}"
 
@@ -110,8 +117,9 @@ jobs:
           # release-please creates the GitHub Release in this same pipeline, so the release can
           # already exist when this guard runs. The invariant that matters is that the crate
           # version is absent from crates.io, which this phase still enforces fail-closed.
-          if python scripts/verify_release_version.py \
+          if python "$RUNNER_TEMP/release-tooling/scripts/verify_release_version.py" \
             --phase pre-publish \
+            --root "$PWD" \
             --tag "$RELEASE_TAG" \
             --repository "$GITHUB_REPOSITORY" \
             --source-revision "$(git rev-parse HEAD)" \
@@ -122,8 +130,9 @@ jobs:
           else
             pre_publish_status=$?
             echo "::warning::Normal pre-publish guard did not pass; checking whether the exact Core candidate is already published for a safe retry."
-            if python scripts/verify_release_version.py \
+            if python "$RUNNER_TEMP/release-tooling/scripts/verify_release_version.py" \
               --phase post-publish \
+              --root "$PWD" \
               --tag "$RELEASE_TAG" \
               --repository "$GITHUB_REPOSITORY" \
               --source-revision "$(git rev-parse HEAD)" \
@@ -144,8 +153,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          python scripts/verify_release_version.py \
+          python "$RUNNER_TEMP/release-tooling/scripts/verify_release_version.py" \
             --phase post-publish \
+            --root "$PWD" \
             --tag "$RELEASE_TAG" \
             --repository "$GITHUB_REPOSITORY" \
             --source-revision "$(git rev-parse HEAD)" \
@@ -243,8 +253,9 @@ jobs:
           else
             publish_status=$?
             echo "::warning::Core cargo publish exited non-zero; checking the exact candidate before failing closed."
-            if python scripts/verify_release_version.py \
+            if python "$RUNNER_TEMP/release-tooling/scripts/verify_release_version.py" \
               --phase post-publish \
+              --root "$PWD" \
               --tag "$RELEASE_TAG" \
               --repository "$GITHUB_REPOSITORY" \
               --source-revision "$(git rev-parse HEAD)" \
@@ -266,8 +277,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          python scripts/verify_release_version.py \
+          python "$RUNNER_TEMP/release-tooling/scripts/verify_release_version.py" \
             --phase post-publish \
+            --root "$PWD" \
             --tag "$RELEASE_TAG" \
             --repository "$GITHUB_REPOSITORY" \
             --source-revision "$(git rev-parse HEAD)" \
