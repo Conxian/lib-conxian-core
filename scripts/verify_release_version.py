@@ -67,7 +67,14 @@ README_DEPENDENCY_PATTERN = re.compile(
     rf"(?m)^\s*lib-conxian-core\s*=\s*(?:\"(?P<simple>{SEMVER_TEXT})\"|"
     rf"\{{[^\n]*?version\s*=\s*\"(?P<table>{SEMVER_TEXT})\"[^\n]*\}})\s*$"
 )
-CHANGELOG_PATTERN_TEMPLATE = r"(?m)^## \[v{version}\](?:\s+-\s+[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}})?\s*$"
+# Hand-written entries use `## [v0.4.0] - 2026-08-07`; release-please writes
+# `## [0.4.1](<compare-url>) (2026-12-17)`. Both are a dated section for the
+# exact version, which is what this gate is for.
+CHANGELOG_PATTERN_TEMPLATE = (
+    r"(?m)^## \[(?:v)?{version}\]"
+    r"(?:\([^)\s]+\))?"
+    r"(?:\s+-\s+[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}|\s+\([0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}\))?\s*$"
+)
 SHA_PATTERN = re.compile(r"\A[0-9a-fA-F]{7,64}\Z")
 DEFAULT_GITHUB_API_URL = "https://api.github.com"
 MAX_TAG_DEREFERENCES = 8
