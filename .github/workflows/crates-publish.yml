@@ -107,13 +107,17 @@ jobs:
             exit 1
           fi
 
+          # release-please creates the GitHub Release in this same pipeline, so the release can
+          # already exist when this guard runs. The invariant that matters is that the crate
+          # version is absent from crates.io, which this phase still enforces fail-closed.
           if python scripts/verify_release_version.py \
             --phase pre-publish \
             --tag "$RELEASE_TAG" \
             --repository "$GITHUB_REPOSITORY" \
             --source-revision "$(git rev-parse HEAD)" \
             --registry-attempts 1 \
-            --registry-delay-seconds 0; then
+            --registry-delay-seconds 0 \
+            --allow-existing-release; then
             echo "Core candidate is absent and the normal pre-publish guard passed."
           else
             pre_publish_status=$?

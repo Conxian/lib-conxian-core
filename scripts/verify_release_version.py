@@ -596,6 +596,7 @@ def verify_phase(
     github: GitHubLookup | None = None,
     registry_attempts: int = 12,
     registry_delay_seconds: float = 10.0,
+    allow_existing_release: bool = False,
     sleep_fn: Callable[[float], None] = time.sleep,
 ) -> list[str]:
     """Return all parity violations for one release lifecycle phase."""
@@ -668,9 +669,12 @@ def verify_phase(
             errors.append(str(error))
         else:
             if release is not None:
-                errors.append(
-                    f"GitHub Release {tag!r} already exists; use release-only recovery instead of publishing"
-                )
+                if allow_existing_release:
+                    errors.extend(_release_is_matching(release, tag))
+                else:
+                    errors.append(
+                        f"GitHub Release {tag!r} already exists; use release-only recovery instead of publishing"
+                    )
         return errors
 
     try:
@@ -736,6 +740,16 @@ def _parser() -> argparse.ArgumentParser:
         default=10.0,
         help="delay between crates.io polling attempts",
     )
+    parser.add_argument(
+        "--allow-existing-release",
+        action="store_true",
+        help=(
+            "pre-publish only: publish when the GitHub Release already exists but crates.io does "
+            "not yet expose the version. release-please creates the release before the publish "
+            "workflow runs, so without this flag a failed publish can never be retried. The "
+            "crate-absence check still fails closed"
+        ),
+    )
     return parser
 
 
@@ -749,6 +763,7 @@ def main(argv: list[str] | None = None) -> int:
         source_revision=args.source_revision,
         registry_attempts=args.registry_attempts,
         registry_delay_seconds=args.registry_delay_seconds,
+        allow_existing_release=args.allow_existing_release,
     )
     if violations:
         print(
