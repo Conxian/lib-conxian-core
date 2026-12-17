@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1](https://github.com/Conxian/lib-conxian-core/compare/v0.4.0...v0.4.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **addon:** depend on the published SDK so the crate can be published ([4387458](https://github.com/Conxian/lib-conxian-core/commit/4387458875cb2764b264d253b935c9df99341e16))
+* **addon:** depend on the published SDK so the crate can be published ([1c41799](https://github.com/Conxian/lib-conxian-core/commit/1c41799431db1c14eb5ac4690f617c0695ca6758))
+* **ci:** accept the release-please version-bump PR route into main ([663e386](https://github.com/Conxian/lib-conxian-core/commit/663e386d328eaf60225dd5b687eedca8fdd90efa))
+* **ci:** accept the release-please version-bump PR route into main ([b6834d0](https://github.com/Conxian/lib-conxian-core/commit/b6834d079dff81c4261a26688b4c354d1a8da001))
+* **release:** allow a tag-push publish to retry once the GitHub Release exists ([06f8b99](https://github.com/Conxian/lib-conxian-core/commit/06f8b99a79a3ee85a20e4eb20e18d1faea16358a))
+* **release:** let a tag-push publish retry after the release exists ([fe95e17](https://github.com/Conxian/lib-conxian-core/commit/fe95e171eee0f62cc99e4bfbe46206cd22d45ba4))
+* **release:** let release-please own the changelog heading and README markers ([cdc8cec](https://github.com/Conxian/lib-conxian-core/commit/cdc8cec90a9f99d48bf1d280b22eaaaf2f7a6503))
+* **release:** run the publish guard from the dispatched ref, not the tag ([0318420](https://github.com/Conxian/lib-conxian-core/commit/0318420fbaf447de234005c2fb601a5be6c007bf))
+* **release:** run the publish guard from the dispatched ref, not the tag ([e74250d](https://github.com/Conxian/lib-conxian-core/commit/e74250d6a8c80e3a4ad586bed70c9c4c20146073))
+
 ## [Unreleased]
 
 ## [v0.4.0] - 2026-12-17
