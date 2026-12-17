@@ -136,14 +136,14 @@ Add `conxius-enclave-sdk` to your `Cargo.toml`:
 ```toml
 [dependencies]
 conxius-enclave-sdk = "2.0.17"
-lib-conxian-core = "0.3.3"
+lib-conxian-core = "0.4.0"
 ```
 
 For Vault SDK re-exports (optional):
 
 ```toml
 [dependencies]
-lib-conxian-core = { version = "0.3.3", features = ["enclave"] }
+lib-conxian-core = { version = "0.4.0", features = ["enclave"] }
 ```
 
 ### Step 2: Migrate VaultSDK Usage
