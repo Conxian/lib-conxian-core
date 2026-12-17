@@ -296,6 +296,7 @@ jobs:
 
             if ! grep -Eq 'no matching package named `lib-conxian-core`|failed to select a version for the requirement `lib-conxian-core' "$dry_run_log"; then
               echo "::error::Add-on package dry-run failed for a reason other than Core crates.io/index propagation."
+              cat "$dry_run_log"
               exit 1
             fi
 

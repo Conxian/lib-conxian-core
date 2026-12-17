@@ -1646,6 +1646,56 @@ dependencies = [
 [[package]]
 name = "conxius-enclave-sdk"
 version = "2.0.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6b36ba15c53f94a31d39c55c741e0e6c107545926cfb22b60017b882d420786a"
+dependencies = [
+ "aes",
+ "aes-gcm",
+ "alloy",
+ "async-trait",
+ "base64 0.23.1",
+ "bdk_wallet",
+ "bitcoin",
+ "blake2",
+ "bs58",
+ "ciborium",
+ "der 0.8.3",
+ "ed25519-dalek",
+ "getrandom 0.2.17",
+ "getrandom 0.3.4",
+ "getrandom 0.4.3",
+ "hex",
+ "hmac 0.13.0",
+ "js-sys",
+ "jsonwebtoken",
+ "k256 0.14.0",
+ "lightning-invoice",
+ "musig2",
+ "p384",
+ "pbkdf2",
+ "quick-xml",
+ "rand 0.10.4",
+ "rand_core 0.10.1",
+ "reqwest",
+ "secp256k1 0.33.1",
+ "secrecy",
+ "serde",
+ "serde-wasm-bindgen",
+ "serde_json",
+ "sha2 0.11.1",
+ "subtle",
+ "thiserror 2.0.20",
+ "tokio",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "x509-cert",
+ "zeroize",
+]
+
+[[package]]
+name = "conxius-enclave-sdk"
+version = "2.0.17"
 source = "git+https://github.com/Conxian/conxius-enclave-sdk?tag=v2.0.17#7230f74a3c610d9825ca8d028c3e73167f3b7735"
 dependencies = [
  "aes",
@@ -3399,7 +3449,7 @@ dependencies = [
 name = "lib-conxian-core-enclave"
 version = "0.1.0"
 dependencies = [
- "conxius-enclave-sdk 2.0.17",
+ "conxius-enclave-sdk 2.0.17 (registry+https://github.com/rust-lang/crates.io-index)",
  "hex",
  "lib-conxian-core",
  "serde",
@@ -3432,7 +3482,7 @@ dependencies = [
 name = "lib-conxian-core-sdk-compat"
 version = "0.0.0"
 dependencies = [
- "conxius-enclave-sdk 2.0.17",
+ "conxius-enclave-sdk 2.0.17 (git+https://github.com/Conxian/conxius-enclave-sdk?tag=v2.0.17)",
  "lib-conxian-core",
  "serde",
  "serde_json",
