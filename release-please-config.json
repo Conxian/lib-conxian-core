@@ -6,7 +6,13 @@
       "changelog-path": "CHANGELOG.md",
       "include-component-in-tag": false,
       "package-name": "lib-conxian-core",
-      "bump-minor-pre-major": true
+      "bump-minor-pre-major": true,
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "README.md"
+        }
+      ]
     }
   }
 }
