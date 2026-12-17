@@ -97,7 +97,7 @@ The `sdk` module (`src/sdk.rs`) re-exports ALL 74 accessible conxius-enclave-sdk
 Enable via Cargo features:
 
 ```toml
-lib-conxian-core = { version = "0.3.3", features = ["full-sdk"] }
+lib-conxian-core = { version = "0.4.0", features = ["full-sdk"] }
 ```
 
 | Category | Feature Flag | Modules | SDK Re-export Path |
