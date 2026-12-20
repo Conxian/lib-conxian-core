@@ -1,21 +1,8 @@
 use chrono::{DateTime, Utc};
-use lib_conxian_core::adapters::{
-    BitcoinAdapter, CosmosAdapter, EvmAdapter, TxParams, UniversalChainAdapter,
-};
-use lib_conxian_core::control_model::{
-    Bip110PreflightRequest, Bip110PreflightResult, Chain, ChainFamily, TrustTier,
-    VerificationStatus, BIP110_PREFLIGHT_API_VERSION,
-};
-use lib_conxian_core::signing::{
-    SignRequest, SignResponse, SignerCapabilities, SigningError, UniversalChainSigner,
-    UNIVERSAL_CHAIN_SIGNER_API_VERSION,
-};
-use lib_conxian_core::verifier::{
-    DynProtocolVerifier, LatestVerifiedBlock, ProofVerificationRequest, ProofVerificationResult,
-    ProtocolVerifier, ProtocolVerifierBackend, ProtocolVerifierError, TransactionFinalityRequest,
-    TransactionFinalityResult, VerifierCapabilities, PROTOCOL_VERIFIER_EVIDENCE_BINDING_DOMAIN,
-    PROTOCOL_VERIFIER_EVIDENCE_BINDING_VERSION,
-};
+use lib_conxian_core::adapters::{BitcoinAdapter, CosmosAdapter, EvmAdapter, TxParams, UniversalChainAdapter};
+use lib_conxian_core::control_model::{Chain, ChainFamily, TrustTier, VerificationStatus};
+use lib_conxian_core::signing::{SignRequest, SignResponse, SignerCapabilities, SigningError, UniversalChainSigner, UNIVERSAL_CHAIN_SIGNER_API_VERSION};
+use lib_conxian_core::verifier::{DynProtocolVerifier, LatestVerifiedBlock, ProofVerificationRequest, ProofVerificationResult, ProtocolVerifier, ProtocolVerifierBackend, ProtocolVerifierError, TransactionFinalityRequest, TransactionFinalityResult, VerifierCapabilities, PROTOCOL_VERIFIER_EVIDENCE_BINDING_DOMAIN, PROTOCOL_VERIFIER_EVIDENCE_BINDING_VERSION};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::sync::{
@@ -27,7 +14,6 @@ fn fixture_contents(name: &str) -> &'static str {
     match name {
         "signing_boundary.json" => include_str!("fixtures/signing_boundary.json"),
         "verifier_boundary.json" => include_str!("fixtures/verifier_boundary.json"),
-        "bip110_preflight.json" => include_str!("fixtures/bip110_preflight.json"),
         "adapter_contracts.json" => include_str!("fixtures/adapter_contracts.json"),
         unknown => panic!("unknown deterministic integration fixture: {unknown}"),
     }
@@ -384,20 +370,6 @@ impl ProtocolVerifierBackend for PolicyRejectingVerifierDouble {
     }
 }
 
-#[derive(Debug, Deserialize)]
-struct Bip110Fixture {
-    api_version: u16,
-    success: Bip110Case,
-    failure: Bip110Case,
-    unsupported_version: Bip110Case,
-}
-
-#[derive(Debug, Deserialize)]
-struct Bip110Case {
-    request: Bip110PreflightRequest,
-    expected: Bip110PreflightResult,
-}
-
 #[derive(Debug, Deserialize, Serialize)]
 struct AdapterFixture {
     fixture_scope: String,
@@ -584,60 +556,6 @@ fn verifier_fixtures_cover_success_finality_and_structural_rejection_paths() {
     assert!(dynamic
         .verify_chain_state_at(&fixture.state_request, fixture.validation_time)
         .is_ok());
-}
-
-#[test]
-fn bip110_fixture_covers_success_failure_and_version_compatibility() {
-    let fixture: Bip110Fixture = fixture("bip110_preflight.json");
-    assert_eq!(fixture.api_version, BIP110_PREFLIGHT_API_VERSION);
-
-    for case in [
-        &fixture.success,
-        &fixture.failure,
-        &fixture.unsupported_version,
-    ] {
-        let actual = case.request.validate();
-        assert_eq!(actual, case.expected);
-
-        let request_json = serde_json::to_string(&case.request).expect("preflight serializes");
-        let decoded_request: Bip110PreflightRequest =
-            serde_json::from_str(&request_json).expect("preflight deserializes");
-        assert_eq!(decoded_request, case.request);
-
-        let result_json = serde_json::to_string(&actual).expect("preflight result serializes");
-        let decoded_result: Bip110PreflightResult =
-            serde_json::from_str(&result_json).expect("preflight result deserializes");
-        assert_eq!(decoded_result, actual);
-    }
-
-    assert!(fixture.success.expected.is_compliant);
-    assert!(!fixture.failure.expected.is_compliant);
-    assert_eq!(
-        fixture
-            .failure
-            .expected
-            .violations()
-            .map(|violation| violation.code())
-            .collect::<Vec<_>>(),
-        vec![
-            "pushdata_exceeds_limit",
-            "op_return_exceeds_limit",
-            "script_pubkey_exceeds_limit",
-            "witness_element_exceeds_limit",
-            "taproot_control_block_exceeds_limit",
-        ]
-    );
-    assert!(!fixture.unsupported_version.expected.is_compliant);
-    assert_eq!(
-        fixture
-            .unsupported_version
-            .expected
-            .errors()
-            .next()
-            .unwrap()
-            .code(),
-        "unsupported_api_version"
-    );
 }
 
 #[test]

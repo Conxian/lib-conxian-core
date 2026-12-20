@@ -6,7 +6,7 @@ This repository is the canonical home of shared protocol primitives and the Core
 
 > **Session 52 review (2026-08-05):** Audited AGENTS.md, README.md, and PHASE1_ISSUES_ROADMAP.md. Fixed stale VaultSDK references, SDK version pins (v2.0.11→v2.0.14), SDK re-export module counts (50→70 with signing category), and Phase 1 status (6/9 CORE issues now closed). Blocked modules documented: Rails (6, pub(crate)), frost_crypto, wasm_bindings, android_strongbox, cloud.
 
-> **Session 52 AWS Nitro POC (2026-08-05):** Cross-referenced both repos (core v0.3.3 + SDK v2.0.17). Built `enclave-poc/` — a complete Nitro Enclave signing demo that exercises real Core types, the adapter boundary, and SDK's `EnclaveManager` trait. All 227 tests pass. POC demonstrates: Strict-tier Bitcoin signing with BIP-110 preflight ✅, ObserverOnly rejection ✅, 5-chain signing flow ✅. AWS Nitro deployment guide in `enclave-poc/README.md`. Docker artifacts in `enclave-poc/docker/`.
+> **Session 52 AWS Nitro POC (2026-08-05):** Cross-referenced both repos (core v0.3.3 + SDK v2.0.17). Built `enclave-poc/` — a complete Nitro Enclave signing demo that exercises real Core types, the adapter boundary, and SDK's `EnclaveManager` trait. All 227 tests pass. POC demonstrates: Strict-tier Bitcoin signing ✅, ObserverOnly rejection ✅, 5-chain signing flow ✅. AWS Nitro deployment guide in `enclave-poc/README.md`. Docker artifacts in `enclave-poc/docker/`.
 
 > **Session 52 Nitro CI + Extended POC (2026-08-05):** Created `.github/workflows/nitro-enclave-ci.yml` with build-test-docker-provision pipeline. Extended POC from 3→6 scenarios (error injection, key rotation, replay detection). Saved AWS secrets to GitHub repo secrets. Documented AWS permissions matrix — `botshelo` IAM user can read EC2 + manage SGs/roles but cannot launch instances or create OIDC providers. Full Nitro deployment requires either (a) adding `ec2:RunInstances`,`ec2:TerminateInstances`,`ec2:CreateKeyPair`,`iam:CreateInstanceProfile`,`iam:AddRoleToInstanceProfile`,`iam:PassRole` to the user, or (b) creating a `github-actions-nitro-provisioner` IAM role with OIDC trust for GitHub Actions. See [AWS Permissions Matrix](#aws-nitro-permissions-matrix) below.
 
@@ -102,11 +102,11 @@ lib-conxian-core = { version = "0.4.0", features = ["full-sdk"] }
 
 | Category | Feature Flag | Modules | SDK Re-export Path |
 |----------|:-----------:|:-------:|-------------------|
-| Blockchain | `sdk-blockchain` | 26 | `sdk::blockchain::{ark, asset, babylon, bip110, bip322, bitcoin, bitvm, bitvm2, cctp, covenant, credit, dlc, ethereum, fiat, frost, frost_crypto, lightning, lightning_channel, mmr, musig2, rgb, sidl, solana, stacks, statechain, swap_router}` |
+| Blockchain | `sdk-blockchain` | 26 | `sdk::blockchain::{ark, asset, babylon, bip322, bitcoin, bitvm, bitvm2, cctp, covenant, credit, dlc, ethereum, fiat, frost, frost_crypto, lightning, lightning_channel, mmr, musig2, rgb, sidl, solana, stacks, statechain, swap_router}` |
 | Cross-cutting | `sdk-cross-cutting` | 15 | `sdk::cross_cutting::{a2p, account_abstraction, business, chain_abstraction, control_model_adapter, economy, identity, intent, job_card, opportunity, settlement, settlement_service, solver, stablecoin_orchestrator, zkml}` |
 | Nexus | `sdk-nexus` | 3 | `sdk::nexus::{fedimint, fedimint_crypto, roast}` |
 | Infrastructure | `sdk-infrastructure` | 6 | `sdk::infrastructure::{config, serde_big_array, state, telemetry, wasm_support, wasm_bindings}` |
-| Signing | `sdk-signing` | 13 | `sdk::signing::{bip110_signing, bip322_signing, bitvm2_signing, covenant_signing, dlc_signing, lightning_signing, musig2_signing, statechain_signing, taproot, threshold, ucs, wasm_runtime, zkml_signing}` |
+| Signing | `sdk-signing` | 13 | `sdk::signing::{bip322_signing, bitvm2_signing, covenant_signing, dlc_signing, lightning_signing, musig2_signing, statechain_signing, taproot, threshold, ucs, wasm_runtime, zkml_signing}` |
 | Enclave | `enclave` | 11 | `sdk::enclave_sdk::{android_authorization, attestation, durable_replay, nitro, proof, proofs, replay_guard, replay_store_file, trust, trust_contracts, verifiers}` + crate-root `EnclaveManager, SignRequest, SignResponse, SigningAlgorithm, ConclaveError, ConclaveResult` |
 
 **Feature-gated modules (enabled via the matching `sdk-*` crypto feature):**
@@ -119,8 +119,8 @@ lib-conxian-core = { version = "0.4.0", features = ["full-sdk"] }
 - Rails (6): `pub(crate)` in SDK — cannot re-export (bisq, boltz, changelly, wormhole, ntt, x402)
 - `android_strongbox`, `cloud`: `#[cfg(any(test, feature = "development-simulators"))]` in SDK — dev/test-only boundary
 
-**Meta-feature:** `full-sdk` enables all 7 categories plus the 6 cryptographic capability features
-(`sdk-bip110-compliant`, `sdk-frost-crypto`, `sdk-fedimint-crypto`, `sdk-groth16`, `sdk-cryptoki`,
+**Meta-feature:** `full-sdk` enables all 7 categories plus the 5 cryptographic capability features
+(`sdk-frost-crypto`, `sdk-fedimint-crypto`, `sdk-groth16`, `sdk-cryptoki`,
 `sdk-webauthn`) at once. The full `conxius_enclave_sdk` crate is also
 re-exported at `sdk::conxius_enclave_sdk` for direct access.
 

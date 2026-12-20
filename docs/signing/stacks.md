@@ -46,19 +46,13 @@ an ECDSA key, but it is not wired into `UniversalChainSigner`. Its output must
 not be treated as proof that a Stacks transaction, Clarity ABI, nonce, fee, or
 network envelope is valid.
 
-### Bitcoin-side BIP-110 boundary
+### Bitcoin-side surface boundary
 
-BIP-110 applies only to serialized Bitcoin peg transaction surfaces: applicable
-pushdata, output `ScriptPubKey` bytes, and applicable witness elements. It does
-not apply to Stacks transactions, Clarity calls or serialization, or sBTC
-ledger/intent/state data. Before a Bitcoin-side signing or broadcast decision,
-Wallet/Gateway/downstream transaction adapters must parse the serialized
-Bitcoin transaction, classify the constrained surfaces, and validate the
-result with an enabled `Bip110Compliance` configuration. Core can carry the
-resulting shape and compliance outcome, but it does not parse or classify the
-transaction; an unclassified surface or disabled compliance configuration is
-not approval. See [`docs/BIP110_ALIGNMENT.md`](../BIP110_ALIGNMENT.md) and
-[`src/control_model/bip110.rs`](../../src/control_model/bip110.rs).
+Core does not model BIP-110: the proposal is `Closed` and was never activated,
+so its size limits were removed rather than kept as an optional check. Bitcoin
+peg transactions are still parsed and classified by the downstream adapter,
+which owns its own policy limits; Core neither parses nor approves them, and a
+Core model, txid, address, or status label is not a compliance decision.
 
 ## Participant ownership
 
@@ -76,7 +70,7 @@ not approval. See [`docs/BIP110_ALIGNMENT.md`](../BIP110_ALIGNMENT.md) and
 | --- | --- | --- | --- | --- | --- |
 | 1 | Gateway | Peg direction, amount, Bitcoin txid for peg-in or Stacks address for peg-out | Core supplies the `SBTCIntent`/`SBTCState` model; Gateway owns construction, policy validation, persistence, and lifecycle transitions | Gateway-owned intent record with an explicit state | Empty txid/address, invalid amount, or missing policy context |
 | 2 | Wallet + Gateway | Bitcoin-side lock/release bytes or Stacks-side contract-call bytes | Select `Chain::Bitcoin` or `Chain::Stacks` per bytes; advertise exact UCS capability | Reviewable unsigned payload | Target/capability mismatch or unsupported transaction envelope |
-| 3 | Gateway/downstream adapter | Serialized Bitcoin peg transaction and parsed pushdata, ScriptPubKey, and witness surfaces | Core validates supplied shape metadata through enabled BIP-110 compliance; it does not parse or classify the transaction | BIP-110 compliance result or typed violations | Unknown/unclassified surface, disabled compliance, or any applicable limit violation |
+| 3 | Gateway/downstream adapter | Serialized Bitcoin peg transaction and parsed pushdata, ScriptPubKey, and witness surfaces | Core validates the supplied target and signing payload; it does not parse or classify the transaction | Typed validation outcome | Unknown/unclassified surface or unsupported payload |
 | 4 | SDK | `SignRequest`, derivation purpose, attestation/policy evidence | UCS validates request and response; Core does not serialize or broadcast Stacks transactions | `SignResponse` with public verification metadata | Unsupported operation, malformed payload, backend failure, or invalid response |
 | 5 | Nexus | Bitcoin txid, headers, proof data, state reference | `ProtocolVerifier` validates proof/result identity and provenance; `TransactionFinalityRequest` can require Bitcoin finality | Verified or non-final Bitcoin evidence | Invalid/malformed/stale proof, evidence mismatch, policy block, or required finality not met |
 | 6 | Gateway | Verified evidence, signer acknowledgements, bridge/provider response | Core carries the DTO/model; Gateway owns the transition workflow and persistence | Updated Gateway-owned intent record and operational status | Missing signer quorum, provider rejection, or lifecycle invariant failure |
@@ -92,9 +86,8 @@ not approval. See [`docs/BIP110_ALIGNMENT.md`](../BIP110_ALIGNMENT.md) and
 - Exact serialized bytes or an explicit digest; Core does not add Stacks
   transaction encoding, Clarity serialization, nonce handling, or domain
   separation.
-- For a Bitcoin-side peg, the serialized Bitcoin transaction plus downstream
-  parsed/classified BIP-110 surface metadata and an enabled compliance
-  configuration before signing or broadcast.
+- For a Bitcoin-side peg, the serialized Bitcoin transaction and whatever
+  parsed surface metadata downstream policy requires before signing.
 - Secret-free derivation context and the user/policy approval evidence owned by
   Wallet and Gateway.
 - For settlement decisions, a Bitcoin transaction identifier and
@@ -104,9 +97,7 @@ not approval. See [`docs/BIP110_ALIGNMENT.md`](../BIP110_ALIGNMENT.md) and
 
 - A validated `SignResponse` for each transaction or message that actually
   requires a signature.
-- A BIP-110 compliance result for each Bitcoin-side peg transaction, produced
-  from downstream parsing/classification with an enabled compliance
-  configuration.
+- A typed validation outcome for each Bitcoin-side peg transaction.
 - An `SBTCIntent` whose `SBTCState` is persisted and advanced by Gateway only
   when the corresponding evidence and signer/provider acknowledgements exist.
 - A `ProtocolVerifier` result for Bitcoin finality when the peg policy requires
@@ -130,10 +121,8 @@ light-client proof and is not a replacement for `ProtocolVerifier`. The
 deprecated boolean wrapper returns `false`. Likewise, `SBTCState::Finalized` is
 a Core state label, not independently verified evidence.
 
-BIP-110 applies to serialized Bitcoin peg transaction surfaces, not to Stacks
-transactions, Clarity data, or sBTC ledger state. Bitcoin-side signing and
-broadcast require downstream parsing/classification and an enabled compliance
-configuration; a Core model, txid, address, or status label is not a BIP-110
+Bitcoin-side signing and broadcast require downstream parsing and policy
+evaluation; a Core model, txid, address, or status label is not a compliance
 decision.
 
 ## Retry versus terminal semantics
@@ -155,9 +144,8 @@ status result as `Finalized`.
 
 - Keep Bitcoin-side and Stacks-side signing targets distinct; never infer one
   from an sBTC intent alone.
-- Apply BIP-110 only to parsed/classified serialized Bitcoin peg transaction
-  surfaces, using enabled compliance before signing or broadcast; never apply
-  it to Stacks, Clarity, or sBTC ledger data.
+- Keep Bitcoin peg transaction surfaces distinct from Stacks, Clarity, and
+  sBTC ledger data.
 - Require the exact signer capability before invoking the SDK and validate the
   response metadata before accepting it.
 - Do not advance an intent to a settlement state solely because a txid or

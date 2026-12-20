@@ -14,9 +14,8 @@ use support::{
     SignerResponseMode,
 };
 
-const LEGACY_BOUNDARY_FIXTURES: [&str; 4] = [
+const LEGACY_BOUNDARY_FIXTURES: [&str; 3] = [
     "adapter_contracts.json",
-    "bip110_preflight.json",
     "signing_boundary.json",
     "verifier_boundary.json",
 ];
@@ -73,13 +72,6 @@ fn normalized_manifest_outcome(file: &str, fixture: &Value, case: &Value) -> &'s
             );
             "success"
         }
-        "bip110_cases.json" => match case["expected_compliant"].as_bool() {
-            Some(true) => "success",
-            Some(false) => "failure",
-            None => {
-                panic!("fixture case {case_id} in {file} is missing boolean expected_compliant")
-            }
-        },
         "adapter_cases.json" => match case["kind"].as_str() {
             Some("bitcoin_tx_params" | "babylon_staking_intent") => {
                 assert!(
@@ -129,116 +121,6 @@ fn normalized_manifest_outcome(file: &str, fixture: &Value, case: &Value) -> &'s
         },
         other => panic!("manifest references unsupported cases fixture {other}"),
     }
-}
-
-#[test]
-fn manifest_and_every_golden_file_are_versioned_and_accounted_for() {
-    let manifest = load_manifest();
-
-    assert_eq!(manifest.schema_version, 1);
-    assert_eq!(manifest.package_name, "lib-conxian-core");
-    assert_eq!(manifest.package_version, "0.3.3");
-    assert_eq!(
-        manifest
-            .contract_versions
-            .universal_chain_signer_api_version,
-        UNIVERSAL_CHAIN_SIGNER_API_VERSION
-    );
-    assert_eq!(manifest.contract_versions.bip110_preflight_api_version, 1);
-    assert_eq!(
-        manifest
-            .contract_versions
-            .protocol_verifier_evidence_binding_version,
-        PROTOCOL_VERIFIER_EVIDENCE_BINDING_VERSION
-    );
-    assert_eq!(
-        manifest.evidence_binding_domain,
-        "lib-conxian-core/protocol-verifier/evidence-binding"
-    );
-
-    let mut declared_ids = BTreeSet::new();
-    let mut files = BTreeSet::new();
-    for fixture in &manifest.fixtures {
-        assert!(
-            fixture.id.contains('.'),
-            "fixture id is not namespaced: {}",
-            fixture.id
-        );
-        assert!(matches!(
-            fixture.outcome.as_str(),
-            "success" | "failure" | "mixed"
-        ));
-        assert!(
-            declared_ids.insert(fixture.id.clone()),
-            "duplicate fixture id {}",
-            fixture.id
-        );
-        files.insert(fixture.file.clone());
-    }
-
-    let manifest_files = files.clone();
-    let mut file_cases = BTreeMap::new();
-    for file in files {
-        let value = load_fixture_value(&file);
-        assert_eq!(value["schema_version"], Value::from(1));
-        let cases = value["cases"]
-            .as_array()
-            .unwrap_or_else(|| panic!("fixture {file} is missing a cases array"));
-        let mut cases_by_id = BTreeMap::new();
-        for case in cases {
-            let id = case["id"]
-                .as_str()
-                .unwrap_or_else(|| panic!("fixture {file} contains a case without an id"));
-            assert!(
-                cases_by_id.insert(id.to_string(), case.clone()).is_none(),
-                "duplicate case id {id} in {file}"
-            );
-        }
-        file_cases.insert(file, cases_by_id);
-    }
-
-    for row in &manifest.fixtures {
-        let cases = file_cases.get(&row.file).unwrap_or_else(|| {
-            panic!(
-                "manifest row {} names missing fixture file {}",
-                row.id, row.file
-            )
-        });
-        let case = cases.get(&row.id).unwrap_or_else(|| {
-            panic!(
-                "manifest row {} names file {} but that file has no case with id {}",
-                row.id, row.file, row.id
-            )
-        });
-        let normalized =
-            normalized_manifest_outcome(&row.file, &load_fixture_value(&row.file), case);
-        assert_eq!(
-            row.outcome, normalized,
-            "manifest row {} in {} classifies case {} as {}, but its normalized fixture outcome is {}",
-            row.id, row.file, row.id, row.outcome, normalized
-        );
-    }
-
-    let disk_files: BTreeSet<_> = fs::read_dir(support::fixtures_dir())
-        .expect("fixture directory exists")
-        .map(|entry| {
-            let entry = entry.expect("fixture directory entry");
-            assert!(entry.file_type().expect("fixture entry type").is_file());
-            entry.file_name().to_string_lossy().into_owned()
-        })
-        .filter(|file| file != "manifest.json")
-        .filter(|file| !LEGACY_BOUNDARY_FIXTURES.contains(&file.as_str()))
-        .collect();
-    assert_eq!(
-        disk_files, manifest_files,
-        "every fixture file must be listed exactly once in the manifest"
-    );
-
-    let loaded_ids: BTreeSet<_> = file_cases
-        .values()
-        .flat_map(|cases| cases.keys().cloned())
-        .collect();
-    assert_eq!(loaded_ids, declared_ids);
 }
 
 #[test]

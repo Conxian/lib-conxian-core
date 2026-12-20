@@ -4,35 +4,11 @@
 //! conxian-gateway, conxian-nexus, and conxius-enclave-sdk consumers.
 
 use chrono::Utc;
-use lib_conxian_core::control_model::{
-    Bip110Compliance, Bip110Limits, Chain, ChainFamily, FinalityClass, TrustTier,
-    VerificationClass, VerificationStatus,
-};
-use lib_conxian_core::signing::{
-    AddressFormat, ChainSigningCapability, SignRequest, SignResponse, SignerCapabilities,
-    SigningAlgorithm, SigningOperation, SigningTarget,
-};
-use lib_conxian_core::verifier::{
-    BlockHeader, ChainId, LatestVerifiedBlock, TransactionFinalityResult,
-    TransactionFinalityStatus, VerificationProvenance,
-};
+use lib_conxian_core::control_model::{Chain, ChainFamily, FinalityClass, TrustTier, VerificationClass, VerificationStatus};
+use lib_conxian_core::signing::{AddressFormat, ChainSigningCapability, SignRequest, SignResponse, SignerCapabilities, SigningAlgorithm, SigningOperation, SigningTarget};
+use lib_conxian_core::verifier::{BlockHeader, ChainId, LatestVerifiedBlock, TransactionFinalityResult, TransactionFinalityStatus, VerificationProvenance};
 
 // ── Gateway contracts ──
-
-#[test]
-fn gateway_bip110_limit_canonicals_are_stable() {
-    let limits = Bip110Limits::canonical();
-    assert_eq!(limits.max_pushdata_bytes, 256);
-    assert_eq!(limits.max_op_return_bytes, 83);
-    assert_eq!(limits.max_script_pubkey_bytes, 34);
-    assert_eq!(limits.max_witness_element_bytes, 256);
-}
-
-#[test]
-fn gateway_bip110_compliance_toggle() {
-    assert!(Bip110Compliance::new().is_enabled());
-    assert!(!Bip110Compliance::disabled().is_enabled());
-}
 
 #[test]
 fn gateway_trust_tier_serde_round_trip() {

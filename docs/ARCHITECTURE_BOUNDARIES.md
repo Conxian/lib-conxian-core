@@ -27,7 +27,6 @@ not add runtime, network, persistence, or cross-repository dependencies.
   - signed envelope descriptors and replay/idempotency helpers,
   - session trust/security claim types,
   - adapter-facing traits for intent authorization and session issuance.
-- The versioned, platform-neutral BIP-110 transaction preflight request/result contract. Core owns
   byte-measurement semantics, context support declarations, checked wire-to-shape conversion, and
   deterministic fail-closed findings; transaction-aware adapters own parsing and classification.
 - The platform-neutral `UniversalChainSigner` contract and its canonical request,
@@ -81,15 +80,13 @@ not a second SDK implementation. It owns only:
   sent to the SDK, without owning duplicate storage or cache TTLs;
 - typed, secret-safe public response mapping and conservative attestation-level
   policy gates; and
-- Core-first BIP-110 preflight enforcement before Bitcoin provider invocation.
 
 The adapter uses an injected `Arc<dyn EnclaveManager>` and leaves hardware
 providers, key lifecycle, attestation cryptographic verification, replay state,
 networking, persistence, telemetry, and environment-specific behavior in the
 SDK or downstream application. The adapter's replay binding commits Core's
 `SignedEnvelopeDescriptor` identity to the provider digest, while duplicate
-detection, storage, and TTL remain SDK/higher-runtime responsibilities. Core's
-canonical BIP-110 validator remains authoritative for the preflight gate. Its
+detection, storage, and TTL remain SDK/higher-runtime responsibilities. Its
 default feature surface is empty, it does not enable simulator/mock/dev
 bypasses, and it does not make a production-readiness claim for every SDK
 protocol/provider.
@@ -141,28 +138,15 @@ neither a live market score nor a routing decision. Unknown, not-assessed, or
 stale metadata must fail closed in downstream consumers. See
 [`docs/architecture/RISK_PROFILES.md`](architecture/RISK_PROFILES.md).
 
-### BIP-110 preflight ownership
-
-`Bip110PreflightRequest`, `Bip110PreflightResult`, and their findings are interface contracts, not
-runtime orchestration. Core owns the API version, pre-construction versus post-serialization phase
-labels, explicit measurement provenance, authoritative byte units, the generic fully-classified
-`bitcoin_transaction` context, the separate fixed-width Taproot control-block size field, and
-stable errors for missing data, phase/source mismatches, unknown contexts, or unsupported contexts.
-Core also composes ordinary measurements with enabled `Bip110Compliance` instead of maintaining a
-second set of ordinary limits.
+### Transaction-surface ownership
 
 Core does **not** parse or build transactions, serialize scripts, identify Taproot annexes or
 control-block position/shape, validate control-block commitments or cryptography, compile
 Miniscript, execute Tapscript, validate DLC semantics, sign, estimate fees, broadcast, persist
 UTXOs, or infer network deployment state. Those responsibilities remain with transaction-aware
-adapters and the owning SDK, Wallet, Gateway, or Nexus layers. Pre-construction is caller-classified
-planning metadata rather than full serialized transaction validation. Empty vectors are valid only
-for an explicitly present supported generic context with zero constrained occurrences; missing data
-or an unknown/unsupported context fails closed.
-
-The contract is a downstream handoff for SDK #179, Gateway #245, and Wallet #381. This repository
-does not claim that those consumers currently enforce the contract; their builders and routing
-flows must reject non-compliant or unsupported results rather than treating them as warnings.
+adapters and the owning SDK, Wallet, Gateway, or Nexus layers. Core modelled BIP-110 limits until
+2026-12-20 and no longer does: the proposal is `Closed`, so those checks were removed rather than
+left as an optional gate.
 
 ### Canonical risk-profile ownership (CORE-007)
 
@@ -196,8 +180,8 @@ together.
 
 Core owns the synthetic golden fixtures in `tests/fixtures/` and the
 repository-local harness in `tests/core_to_downstream_integration.rs`. The
-fixtures deserialize into the existing public signing, verifier, BIP-110, and
-adapter contract types where those types exist, then exercise deterministic
+fixtures deserialize into the existing public signing, verifier, and adapter
+contract types where those types exist, then exercise deterministic
 round trips, version constants, capability gates, request/result postconditions,
 and fail-closed error shapes.
 
@@ -211,8 +195,8 @@ method is authoritative cryptographic verification.
 
 This is the initial Core-owned serialized-contract checkpoint. Its known
 compatibility assumptions are limited to Core `0.3.3`, Rust `1.100.0+`, the Core
-default feature set (`default = []`), signing API version `1`, BIP-110 preflight
-API version `1`, and protocol-verifier evidence binding version `1`.
+default feature set (`default = []`), signing API version `1`, and
+protocol-verifier evidence binding version `1`.
 
 The repository keeps three deliberately separate evidence surfaces. This
 Core-only fixture layer does not compile the optional SDK or enable an

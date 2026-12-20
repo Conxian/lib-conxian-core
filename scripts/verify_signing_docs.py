@@ -78,11 +78,6 @@ CHAIN_SECTION_ANCHORS = {
         "canonical target and ucs boundary": (
             "BIP-341",
             "BIP-342",
-            "BIP-110",
-            "256",
-            "83",
-            "34",
-            "Bip110Compliance::default()",
             "PSBT",
             "Taproot",
         ),
@@ -97,7 +92,7 @@ CHAIN_SECTION_ANCHORS = {
             "ContractBridge",
         ),
         "canonical target and ucs boundary": ("Chain::Stacks",),
-        "verification and finality boundary": ("Bitcoin finality", "BIP-110"),
+        "verification and finality boundary": ("Bitcoin finality",),
     },
     "babylon.md": {
         "scope and current support status": (
@@ -162,15 +157,7 @@ SOURCE_ANCHORS = {
         "pub struct ProtocolVerifier",
         "pub trait ProtocolVerifierBackend",
     ),
-    "src/control_model/trust.rs": (
-        "pub enum Chain",
-        "pub struct Bip110Compliance",
-    ),
-    "src/control_model/bip110.rs": (
-        "pub struct Bip110TransactionShape",
-        "pub fn validate(&self)",
-        "pub fn validate_transaction",
-    ),
+    "src/control_model/trust.rs": ("pub enum Chain",),
     "src/adapters/mod.rs": ("pub trait UniversalChainAdapter",),
     "src/bitcoin/bip322.rs": (
         "pub struct Bip322Message",

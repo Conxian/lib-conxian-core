@@ -73,7 +73,6 @@ Verify that core protocol handles BIP-341 (Taproot) and BIP-342 (Tapscript) sign
 
 **Related Code**:
 - SDK: `src/protocol/bitcoin.rs` (TaprootManager)
-- Core: `docs/BIP110_ALIGNMENT.md`
 
 ---
 
@@ -87,7 +86,6 @@ Verify that core protocol handles BIP-341 (Taproot) and BIP-342 (Tapscript) sign
 Create comprehensive guide showing how each chain family (Bitcoin, Stacks, Babylon, Liquid, RGB, DLC) integrates with UCS.
 
 **Acceptance Criteria**:
-- [ ] Bitcoin: BIP-341/342 + BIP-110 compliance
 - [ ] Stacks: sBTC peg signing coordination
 - [ ] Babylon: BTC header chain + EOTS verification
 - [ ] Liquid: Peg-in/peg-out signing
@@ -98,49 +96,22 @@ Create comprehensive guide showing how each chain family (Bitcoin, Stacks, Babyl
 
 ---
 
-### Category: BIP-110 & Data Compliance
+### Category: BIP Support Policy
 
-#### [CORE-004] BIP-110 Compliance Matrix Documentation
-**Type**: Research  
-**Priority**: 🟠 HIGH  
-**Depends On**: [CORE-001]  
+#### [CORE-004] BIP Support Allowlist — WITHDRAWN 2026-12-20
 
-**Description**:
-Document impact of BIP-110 (Reduced Data Softfork) on all protocol operations. Identify transaction composition limits and mitigation strategies.
+BIP-110 is `Closed` in the BIPs registry and was never activated. Modelling its
+size limits as a Core contract would have rejected transactions that mainnet
+accepts, so the compliance matrix was withdrawn rather than completed. Core now
+ships only behaviour the network runs; `config/bip-support.json` in
+`conxian-business` holds the allowlist that enforces it.
 
-**Acceptance Criteria**:
-- [ ] Data limit matrix per operation:
-  - Max 256-byte pushdata
-  - 83-byte OP_RETURN
-  - 34-byte ScriptPubKey
-- [ ] Impact analysis on:
-  - [ ] Miniscript complexity
-  - [ ] Taproot leaf count
-  - [ ] DLC commitment storage
-- [ ] Fallback strategies documented
-- [ ] Version compatibility matrix
+#### [CORE-005] Integrate BIP-110 into Transaction Builder — WITHDRAWN 2026-12-20
 
-**Related Code**:
-- `src/control_model/trust.rs` (`Bip110Compliance`) and `docs/BIP110_ALIGNMENT.md` (matrix and ownership boundaries)
+Withdrawn with CORE-004. Issue #253 no longer tracks work.
 
 ---
 
-#### [CORE-005] Integrate BIP-110 into Transaction Builder
-**Type**: Enhancement  
-**Priority**: 🟠 HIGH  
-**Depends On**: [CORE-004]  
-**GitHub Issue**: [#253](https://github.com/Conxian/lib-conxian-core/issues/253)  
-
-**Description**:
-Ensure transaction builder automatically enforces BIP-110 limits and suggests optimizations.
-
-**Acceptance Criteria**:
-- [ ] Builder validates all operations against BIP-110
-- [ ] Pre-construction checks warn before limit violations
-- [ ] Optimization suggestions for data-heavy flows
-- [ ] Unit tests for all data limit boundaries
-
----
 
 ### Category: Verification & Trust Model
 
@@ -244,7 +215,6 @@ Establish test coverage requirements and baseline for core library.
 - [ ] Critical paths: 100% coverage (signing, verification)
 - [ ] Test matrix for:
   - [ ] All chain families
-  - [ ] All BIP-110 edge cases
   - [ ] All UCS method combinations
 - [ ] CI gate: coverage reports required on PR
 
@@ -275,8 +245,6 @@ Define framework for testing core ↔ SDK ↔ Gateway ↔ Nexus integration flow
 | CORE-001 | UCS Interface Spec | 🔴 | ✅ Implemented in [#174](https://github.com/Conxian/lib-conxian-core/issues/174) |
 | CORE-002 | BIP-341/342 Validation | 🔴 | ✅ Implemented in [#178](https://github.com/Conxian/lib-conxian-core/issues/178) |
 | CORE-003 | Signing Flows Docs | 🟠 | 📝 Created in [#252](https://github.com/Conxian/lib-conxian-core/issues/252) |
-| CORE-004 | BIP-110 Compliance Matrix | 🟠 | ✅ Implemented in [#179](https://github.com/Conxian/lib-conxian-core/issues/179) |
-| CORE-005 | BIP-110 TX Builder Integration | 🟠 | 📝 Created in [#253](https://github.com/Conxian/lib-conxian-core/issues/253) |
 | CORE-006 | Protocol Verifier Façade | 🔴 | ✅ Implemented in [#180](https://github.com/Conxian/lib-conxian-core/issues/180); hardened in [#191](https://github.com/Conxian/lib-conxian-core/issues/191) |
 | CORE-007 | Chain Risk Profiles | 🟠 | ✅ Implemented in [#177](https://github.com/Conxian/lib-conxian-core/issues/177) |
 | CORE-008 | Test Coverage Targets | 🟠 | 📝 Created in [#254](https://github.com/Conxian/lib-conxian-core/issues/254) |

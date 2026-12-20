@@ -12,7 +12,6 @@
       "contracts": [
         "ControlModel",
         "Invariant validation",
-        "BIP-110 preflight contracts",
         "Platform-neutral adapter interfaces"
       ],
       "repository": "https://github.com/Conxian/lib-conxian-core"
