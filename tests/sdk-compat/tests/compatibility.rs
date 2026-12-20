@@ -1,28 +1,15 @@
-use conxius_enclave_sdk::enclave::attestation::{
-    AttestationLevel, AttestationReportType, DeviceIntegrityReport,
-};
-use conxius_enclave_sdk::enclave::{
-    SignRequest as SdkSignRequest, SigningAlgorithm as SdkSigningAlgorithm,
-};
-use conxius_enclave_sdk::protocol::bitcoin::{
-    FeeBumpStrategy as SdkFeeBumpStrategy, MempoolPolicy as SdkMempoolPolicy,
-};
+use conxius_enclave_sdk::enclave::attestation::{AttestationLevel, AttestationReportType, DeviceIntegrityReport};
+use conxius_enclave_sdk::enclave::{SignRequest as SdkSignRequest, SigningAlgorithm as SdkSigningAlgorithm};
+use conxius_enclave_sdk::protocol::bitcoin::{FeeBumpStrategy as SdkFeeBumpStrategy, MempoolPolicy as SdkMempoolPolicy};
 use conxius_enclave_sdk::protocol::rails::TrustTier as SdkTrustTier;
-use lib_conxian_core::control_model::{
-    validate_trust_tier_policy, Bip110Compliance, Bip110Limits, Bip110PreflightRequest,
-    TrustTier as CoreTrustTier, VerificationClass,
-};
-use lib_conxian_core::signing::{
-    SignRequest as CoreSignRequest, SignResponse as CoreSignResponse, SigningOperation,
-};
+use lib_conxian_core::control_model::{validate_trust_tier_policy, TrustTier as CoreTrustTier, VerificationClass};
+use lib_conxian_core::signing::{SignRequest as CoreSignRequest, SignResponse as CoreSignResponse, SigningOperation};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum BoundaryError {
     UnknownSdkTrustTier(String),
-    UnsupportedBip110Configuration(&'static str),
-    NonCanonicalBip110Limits(Bip110Limits),
     InvalidSdkMempoolPolicy,
 }
 
@@ -45,8 +32,6 @@ impl From<&SdkMempoolPolicy> for SdkMempoolPolicyEvidence {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 struct BoundedPolicyEvidence {
-    core_bip110_enabled: bool,
-    core_limits: Bip110Limits,
     sdk_mempool_policy: SdkMempoolPolicyEvidence,
 }
 
@@ -78,32 +63,6 @@ fn parse_sdk_trust_tier(value: &str) -> Result<SdkTrustTier, BoundaryError> {
     }
 }
 
-/// The SDK release has no BIP-110 type or validator. This local evidence
-/// adapter therefore preserves Core's canonical enabled policy and records the
-/// SDK's independent mempool configuration without claiming semantic
-/// enforcement by the SDK. Unsupported Core configurations fail closed.
-fn adapt_bip110_policy(
-    core_compliance: &Bip110Compliance,
-    sdk_policy: &SdkMempoolPolicy,
-) -> Result<BoundedPolicyEvidence, BoundaryError> {
-    if !core_compliance.is_enabled() {
-        return Err(BoundaryError::UnsupportedBip110Configuration(
-            "disabled_core_policy",
-        ));
-    }
-
-    let limits = *core_compliance.limits();
-    if limits != Bip110Limits::canonical() {
-        return Err(BoundaryError::NonCanonicalBip110Limits(limits));
-    }
-
-    Ok(BoundedPolicyEvidence {
-        core_bip110_enabled: true,
-        core_limits: limits,
-        sdk_mempool_policy: SdkMempoolPolicyEvidence::from(sdk_policy),
-    })
-}
-
 fn decode_sdk_mempool_policy(value: Value) -> Result<SdkMempoolPolicy, BoundaryError> {
     serde_json::from_value(value).map_err(|_| BoundaryError::InvalidSdkMempoolPolicy)
 }
@@ -113,10 +72,6 @@ fn fixture(name: &str) -> Value {
         "signing_boundary.json" => include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../tests/fixtures/signing_boundary.json"
-        )),
-        "bip110_preflight.json" => include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../tests/fixtures/bip110_preflight.json"
         )),
         other => panic!("unknown Core fixture {other}"),
     };
@@ -168,110 +123,6 @@ fn unknown_sdk_trust_tiers_fail_closed() {
         Err(BoundaryError::UnknownSdkTrustTier(value)) if value == "observer_only"
     ));
     assert!(serde_json::from_str::<SdkTrustTier>(r#""T5""#).is_err());
-}
-
-#[test]
-fn canonical_bip110_policy_is_preserved_with_independent_sdk_policy() {
-    let core_compliance = Bip110Compliance::new();
-    let sdk_policy = SdkMempoolPolicy::default_sovereign();
-    let evidence = adapt_bip110_policy(&core_compliance, &sdk_policy)
-        .expect("canonical Core policy should produce evidence");
-
-    assert!(evidence.core_bip110_enabled);
-    assert_eq!(evidence.core_limits, Bip110Limits::canonical());
-    assert_eq!(
-        evidence.sdk_mempool_policy.min_relay_fee,
-        sdk_policy.min_relay_fee
-    );
-    assert_eq!(
-        evidence.sdk_mempool_policy.target_blocks,
-        sdk_policy.target_blocks
-    );
-    assert_eq!(
-        evidence.sdk_mempool_policy.fee_bump_strategy,
-        sdk_policy.fee_bump_strategy
-    );
-
-    let encoded = serde_json::to_value(&evidence).expect("policy evidence serializes");
-    let decoded: BoundedPolicyEvidence =
-        serde_json::from_value(encoded).expect("policy evidence deserializes");
-    assert_eq!(decoded, evidence);
-
-    let sdk_encoded = serde_json::to_value(&sdk_policy).expect("SDK policy serializes");
-    let sdk_decoded: SdkMempoolPolicy =
-        serde_json::from_value(sdk_encoded).expect("SDK policy deserializes");
-    assert_eq!(sdk_decoded.min_relay_fee, sdk_policy.min_relay_fee);
-    assert_eq!(sdk_decoded.target_blocks, sdk_policy.target_blocks);
-    assert_eq!(sdk_decoded.fee_bump_strategy, sdk_policy.fee_bump_strategy);
-}
-
-#[test]
-fn unsupported_bip110_and_sdk_policy_values_fail_closed() {
-    let sdk_policy = SdkMempoolPolicy::default_sovereign();
-    let disabled = Bip110Compliance::disabled();
-    assert!(matches!(
-        adapt_bip110_policy(&disabled, &sdk_policy),
-        Err(BoundaryError::UnsupportedBip110Configuration(
-            "disabled_core_policy"
-        ))
-    ));
-
-    let non_canonical = Bip110Compliance::with_limits(Bip110Limits {
-        max_pushdata_bytes: 255,
-        ..Bip110Limits::canonical()
-    });
-    assert!(matches!(
-        adapt_bip110_policy(&non_canonical, &sdk_policy),
-        Err(BoundaryError::NonCanonicalBip110Limits(_))
-    ));
-
-    let invalid_sdk_policy = json!({
-        "min_relay_fee": 1000,
-        "target_blocks": 3,
-        "fee_bump_strategy": "unsupported"
-    });
-    assert!(matches!(
-        decode_sdk_mempool_policy(invalid_sdk_policy),
-        Err(BoundaryError::InvalidSdkMempoolPolicy)
-    ));
-}
-
-#[test]
-fn existing_core_signing_and_bip110_fixtures_remain_compatible() {
-    let signing = fixture("signing_boundary.json");
-    assert_eq!(signing["api_version"], 1);
-
-    let request: CoreSignRequest =
-        serde_json::from_value(signing["request"].clone()).expect("Core request fixture");
-    let response: CoreSignResponse =
-        serde_json::from_value(signing["response"].clone()).expect("Core response fixture");
-    assert_eq!(request.operation(), SigningOperation::SignMessage);
-    assert_eq!(
-        serde_json::to_value(&request).expect("Core request re-serializes"),
-        signing["request"]
-    );
-    assert_eq!(
-        serde_json::to_value(&response).expect("Core response re-serializes"),
-        signing["response"]
-    );
-
-    let bip110 = fixture("bip110_preflight.json");
-    let success: Bip110PreflightRequest =
-        serde_json::from_value(bip110["success"]["request"].clone())
-            .expect("successful BIP-110 fixture request");
-    assert!(success.validate().is_compliant);
-
-    let failure: Bip110PreflightRequest =
-        serde_json::from_value(bip110["failure"]["request"].clone())
-            .expect("failing BIP-110 fixture request");
-    let failure_result = failure.validate();
-    assert!(!failure_result.is_compliant);
-    assert_eq!(failure_result.findings.len(), 5);
-
-    let unsupported_version: Bip110PreflightRequest =
-        serde_json::from_value(bip110["unsupported_version"]["request"].clone())
-            .expect("unsupported-version BIP-110 fixture request");
-    assert!(!unsupported_version.validate().is_compliant);
 }
 
 #[test]

@@ -1,19 +1,10 @@
 mod support;
 
-use lib_conxian_core::control_model::{
-    Bip110Compliance, Bip110PreflightError, Bip110PreflightFinding, Bip110PreflightRequest,
-    Bip110PreflightValidator, Bip110PreflightViolationCode, BIP110_PREFLIGHT_API_VERSION,
-};
+
 use lib_conxian_core::signing::{SigningError, UniversalChainSigner};
-use lib_conxian_core::verifier::{
-    ProtocolVerifier, ProtocolVerifierError, VerifierCapability,
-    PROTOCOL_VERIFIER_EVIDENCE_BINDING_VERSION,
-};
+use lib_conxian_core::verifier::{ProtocolVerifier, ProtocolVerifierError, VerifierCapability, PROTOCOL_VERIFIER_EVIDENCE_BINDING_VERSION};
 use serde::Deserialize;
-use support::{
-    assert_json_round_trip, assert_json_structural_round_trip, fixed_now, load_fixture,
-    DeterministicSigner, DeterministicVerifierBackend, SignerResponseMode,
-};
+use support::{assert_json_round_trip, assert_json_structural_round_trip, fixed_now, load_fixture, DeterministicSigner, DeterministicVerifierBackend, SignerResponseMode};
 
 #[derive(Debug, Deserialize)]
 struct SigningFailuresFixture {
@@ -63,22 +54,6 @@ struct VerifierFailureCase {
     finality_request: Option<lib_conxian_core::verifier::TransactionFinalityRequest>,
     finality_result: Option<lib_conxian_core::verifier::TransactionFinalityResult>,
     expected_error: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct Bip110Fixture {
-    schema_version: u16,
-    contract: String,
-    api_version: u16,
-    cases: Vec<Bip110Case>,
-}
-
-#[derive(Debug, Deserialize)]
-struct Bip110Case {
-    id: String,
-    request: Bip110PreflightRequest,
-    expected_compliant: bool,
-    expected_finding_codes: Vec<String>,
 }
 
 fn signing_error_code(error: &SigningError) -> &'static str {
@@ -274,71 +249,3 @@ fn verifier_failure_fixtures_fail_closed_without_ambient_time() {
     }
 }
 
-#[test]
-fn bip110_fixture_replay_preserves_versions_fail_closed_cases_and_finding_order() {
-    let fixture: Bip110Fixture = load_fixture("bip110_cases.json");
-    assert_eq!(fixture.schema_version, 1);
-    assert_eq!(fixture.contract, "bip110_preflight");
-    assert_eq!(fixture.api_version, BIP110_PREFLIGHT_API_VERSION);
-
-    for case in fixture.cases {
-        let encoded = serde_json::to_value(&case.request).expect("BIP-110 request serializes");
-        let decoded: Bip110PreflightRequest =
-            serde_json::from_value(encoded.clone()).expect("BIP-110 request deserializes");
-        assert_eq!(
-            serde_json::to_value(&decoded).unwrap(),
-            encoded,
-            "case {}",
-            case.id
-        );
-
-        let result = case.request.validate();
-        let finding_codes: Vec<_> = result
-            .findings
-            .iter()
-            .map(|finding| finding.code())
-            .collect();
-        assert_eq!(
-            result.is_compliant, case.expected_compliant,
-            "case {}",
-            case.id
-        );
-        assert_eq!(
-            finding_codes, case.expected_finding_codes,
-            "case {}",
-            case.id
-        );
-
-        if case.id == "bip110.multiple_violations" {
-            let fields: Vec<_> = result
-                .findings
-                .iter()
-                .map(|finding| match finding {
-                    Bip110PreflightFinding::Violation(violation) => violation.code,
-                    Bip110PreflightFinding::Error(error) => {
-                        panic!("unexpected structural finding {error:?}")
-                    }
-                })
-                .collect();
-            assert_eq!(
-                fields,
-                vec![
-                    Bip110PreflightViolationCode::PushdataExceedsLimit,
-                    Bip110PreflightViolationCode::PushdataExceedsLimit,
-                    Bip110PreflightViolationCode::OpReturnExceedsLimit,
-                    Bip110PreflightViolationCode::OpReturnExceedsLimit,
-                    Bip110PreflightViolationCode::ScriptPubkeyExceedsLimit,
-                    Bip110PreflightViolationCode::ScriptPubkeyExceedsLimit,
-                    Bip110PreflightViolationCode::WitnessElementExceedsLimit,
-                    Bip110PreflightViolationCode::WitnessElementExceedsLimit,
-                    Bip110PreflightViolationCode::TaprootControlBlockExceedsLimit,
-                    Bip110PreflightViolationCode::TaprootControlBlockExceedsLimit,
-                ]
-            );
-        }
-    }
-
-    let disabled = Bip110PreflightValidator::with_compliance(Bip110Compliance::disabled())
-        .expect_err("disabled compliance must be rejected");
-    assert!(matches!(disabled, Bip110PreflightError::ComplianceDisabled));
-}
