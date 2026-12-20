@@ -61,7 +61,7 @@ This repository owns shared primitives and reusable foundations. It adheres to s
 | Crate | Purpose |
 |-------|---------|
 | [`conxius-enclave-sdk`](https://crates.io/crates/conxius-enclave-sdk) | Vault/security SDK boundary - hardware provider support remains evidence-gated |
-| [`lib-conxian-core-enclave`](addons/lib-conxian-core-enclave/) | Fail-closed Core/SDK adapter - exact algorithm, digest, derivation, trust-policy, response, and BIP-110 preflight boundary |
+| [`lib-conxian-core-enclave`](addons/lib-conxian-core-enclave/) | Fail-closed Core/SDK adapter - exact algorithm, digest, derivation, trust-policy and response boundary |
 | `lib-conxian-core` | Shared protocol primitives - control models, anchoring, chain types |
 | [`conxian-gateway`](https://github.com/Conxian/conxian-gateway) | Runtime orchestration and middleware |
 
