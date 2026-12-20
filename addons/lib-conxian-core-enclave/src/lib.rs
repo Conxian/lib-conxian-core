@@ -2,8 +2,8 @@
 //! `conxius-enclave-sdk` `2.0.17`.
 //!
 //! This crate is deliberately a companion crate rather than a feature inside
-//! Core. Core remains the owner of canonical request, invariant, trust-tier,
-//! and BIP-110 contracts, while this crate owns the exact SDK mapping and the
+//! Core. Core remains the owner of canonical request, invariant and trust-tier
+//! contracts, while this crate owns the exact SDK mapping and the
 //! injected-manager boundary. It never owns networking, persistence, replay
 //! state, telemetry, attestation verification, or private key material.
 //!

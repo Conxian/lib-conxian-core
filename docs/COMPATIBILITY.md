@@ -81,7 +81,6 @@ are:
 | `mock-cloud-enclave` | Supported (`[]`) | Tested only as an explicit opt-in evidence graph |
 | `dev-attestation-bypass` | Supported (`[]`) | Tested only as an explicit non-production evidence graph |
 | `development-simulators` | **Not present** | Documented as unsupported; never requested |
-| `bip110_compliant` | **Not present** | Documented as unsupported; never requested |
 
 `all-supported` is a harness convenience feature that enables both supported
 non-default SDK features. It is not an SDK feature name. The matrix covers Core
@@ -146,19 +145,15 @@ The harness provides compile-time and deterministic offline evidence for:
   stronger); SDK `T4` is observation-only and is not a sign-capable
   `ObserverOnly` mapping;
 - serde round trips for both sides' trust types, SDK signing/attestation DTOs,
-  Core signing fixtures, and Core BIP-110 preflight fixtures;
-- Core canonical BIP-110 limits paired with the SDK's independent
-  `MempoolPolicy` configuration in a test-local evidence record; disabled or
+  and Core signing fixtures;
+- `MempoolPolicy` configuration in a test-local evidence record; disabled or
   non-canonical Core policies and invalid SDK policy values fail closed;
-- the existing deterministic Core signer and BIP-110 fixture boundaries.
 
 The trust mapping is an adapter-owned policy check, not an SDK or Core enum
 mutation. It does not make SDK `T4` production-eligible or authorize a signing
-or settlement operation. The v2.0.17 SDK exposes no
-BIP-110 module, validator, or `bip110_compliant` feature. Accordingly, the
-local BIP-110 evidence record is deliberately not an SDK enforcement claim;
-transaction parsing, classification, policy enforcement, signing, and
-attestation remain owned by their respective downstream layers.
+or settlement operation. Transaction parsing, classification, policy
+enforcement, signing, and attestation remain owned by their respective
+downstream layers.
 
 This artifact does **not** claim production signing, settlement, hardware
 attestation, WASM readiness, unconditional SDK production support, cryptographic
@@ -203,10 +198,9 @@ explicit algorithm conversion, a deny-by-default chain/algorithm allowlist,
 deterministic derivation-path rendering, digest-only SHA-256 request
 construction, conservative trust-tier gates, request-bound attestation evidence
 retention, adapter-owned rail/network policy, typed Core envelope replay
-binding, typed public response mapping, and Core-first BIP-110 preflight for
-Bitcoin signing. Provider lifecycle, cryptographic signature/attestation
-verification, replay storage/cache TTL, networking, persistence, telemetry, and
-environment-specific policy remain outside Core and this adapter. Core's
-canonical BIP-110 validator remains authoritative. See
+binding, and typed public response mapping. Provider lifecycle, cryptographic
+signature/attestation verification, replay storage/cache TTL, networking,
+persistence, telemetry, and environment-specific policy remain outside Core and
+this adapter. See
 [`addons/lib-conxian-core-enclave/README.md`](../addons/lib-conxian-core-enclave/README.md)
 and [`SIGNING_ARCHITECTURE.md`](SIGNING_ARCHITECTURE.md).

@@ -55,7 +55,7 @@ for a production signer implementation.
 | --- | --- | --- | --- | --- | --- |
 | 1 | Wallet + Gateway | Contract id, transition/consignment, seal commitment, intended Bitcoin anchor | Select Bitcoin-family target only for the bytes that actually need signing | Reviewable RGB operation | Invalid contract id, empty transition/seal, or missing policy |
 | 2 | SDK/client | Transition bytes, contract/schema context, anchor UTXO/txid, seal commitment | `RGBAdapter::validate_transition` and `verify_seal` are typed Core boundaries; existing adapters return unavailable without a real provider | Validation result and anchor inputs | Adapter rejection, disabled rollout mode, or unsupported proof context |
-| 3 | Gateway + downstream Bitcoin adapter | UTXOs, commitment output/script/witness, sighash context | Core does not construct RGB consignments or Bitcoin transactions; BIP-110 applies only to parsed Bitcoin bytes | Unsigned anchor payload and classified size metadata | Unsupported anchor context or BIP-110 violation |
+| 3 | Gateway + downstream Bitcoin adapter | UTXOs, commitment output/script/witness, sighash context | Core does not construct RGB consignments or Bitcoin transactions | Unsigned anchor payload and classified size metadata | Unsupported anchor context |
 | 4 | Wallet + SDK | `SignRequest`, Bitcoin capability, attestation/policy evidence | UCS validates target, payload, derivation, capability, and response | `SignResponse` | Unsupported capability, malformed request, backend failure, or invalid response |
 | 5 | Nexus | Anchor txid, Bitcoin proof/header/finality evidence | `ProtocolVerifier` validates evidence binding, provenance, policy, and finality around a real backend | Verified or non-final anchor evidence | Invalid/stale/malformed proof, mismatch, policy block, or non-final required state |
 | 6 | Gateway | Validated transition, seal, signed anchor, verifier result | Core does not persist or authorize from Shadow mode; Gateway owns the side effect | Finalized operation record or pending status | Never authorize production from `NonAuthoritativeShadow` or unavailable verification |
@@ -68,8 +68,7 @@ for a production signer implementation.
   anchor.
 - A Bitcoin `SignRequest` for the actual anchor bytes or digest, with an
   advertised algorithm, operation, address format, and derivation context.
-- For the anchor, parsed Bitcoin context needed for BIP-110 classification and
-  an enabled compliance configuration when the policy requires it.
+- For the anchor, the parsed Bitcoin context the policy requires.
 - Bitcoin proof/finality evidence and provenance supplied by Nexus/Gateway.
 
 ## Required outputs
@@ -121,8 +120,8 @@ negative Active-mode result into success.
   production transition, seal, or release.
 - Require real transition/seal validation in an enforcing mode and real
   Bitcoin proof/finality evidence where policy requires it.
-- Apply BIP-110 only to parsed Bitcoin anchor surfaces, not to off-chain RGB
-  consignments, seals, or state data.
+- Do not treat off-chain RGB consignments, seals, or state data as Bitcoin
+  anchor surfaces.
 - Reject any failed signer, transition, seal, proof, policy, or finality
   precondition before broadcasting or persisting a production result.
 
@@ -146,8 +145,6 @@ negative Active-mode result into success.
 - Chain-family mapping: [`src/control_model/trust.rs`](../../src/control_model/trust.rs)
 - Protocol verification: [`src/verifier.rs`](../../src/verifier.rs) and
   [`docs/architecture/PROTOCOL_VERIFIER.md`](../architecture/PROTOCOL_VERIFIER.md)
-- Bitcoin/BIP-110 boundary: [`src/control_model/bip110.rs`](../../src/control_model/bip110.rs)
-  and [`docs/BIP110_ALIGNMENT.md`](../BIP110_ALIGNMENT.md)
 - Architecture boundaries: [`docs/ARCHITECTURE_BOUNDARIES.md`](../ARCHITECTURE_BOUNDARIES.md)
 - Downstream contracts: [enclave SDK issue #179](https://github.com/Conxian/conxius-enclave-sdk/issues/179),
   [Gateway issue #245](https://github.com/Conxian/conxian-gateway/issues/245),

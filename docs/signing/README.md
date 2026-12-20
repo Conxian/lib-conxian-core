@@ -29,7 +29,7 @@ or provider workflows.
 
 | Flow | Guide | Current Core anchor |
 | --- | --- | --- |
-| Bitcoin | [`bitcoin.md`](bitcoin.md) | BIP-341/BIP-342 handoff and BIP-110 size contract |
+| Bitcoin | [`bitcoin.md`](bitcoin.md) | BIP-341/BIP-342 handoff and signing boundary |
 | Stacks / sBTC | [`stacks.md`](stacks.md) | `SBTCIntent`, `SBTCState`, and Bitcoin finality boundary |
 | Babylon | [`babylon.md`](babylon.md) | BTC headers, EOTS evidence, and chain-identity mismatch |
 | Liquid | [`liquid.md`](liquid.md) | Peg ownership and structural Elements checks |
@@ -44,8 +44,6 @@ or provider workflows.
 - [Hardware chipset drivers & enclave research](HARDWARE_CHIPSET_DRIVERS_AND_ENCLAVE_RESEARCH.md)
 - [Architecture boundaries](../ARCHITECTURE_BOUNDARIES.md)
 - [Protocol verifier source](../../src/verifier.rs)
-- [BIP-110 alignment](../BIP110_ALIGNMENT.md)
-- [BIP-110 types](../../src/control_model/bip110.rs)
 - [Trust and chain-family mapping](../../src/control_model/trust.rs)
 
 The hardware-backed signer and attestation contract is owned by

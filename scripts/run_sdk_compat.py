@@ -15,10 +15,7 @@ SUPPORTED_SDK_FEATURES = (
     "default",
     "mock-cloud-enclave",
 )
-UNSUPPORTED_SDK_FEATURES = (
-    "development-simulators",
-    "bip110_compliant",
-)
+UNSUPPORTED_SDK_FEATURES = ("development-simulators",)
 SDK_MATRIX = (
     ("default", ()),
     ("mock-cloud-enclave", ("mock-cloud-enclave",)),

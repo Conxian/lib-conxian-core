@@ -182,8 +182,6 @@ does not retry oracle calls, reconstruct CETs, or promote
 - Bitcoin-family mapping: [`src/control_model/trust.rs`](../../src/control_model/trust.rs)
 - Protocol verification: [`src/verifier.rs`](../../src/verifier.rs) and
   [`docs/architecture/PROTOCOL_VERIFIER.md`](../architecture/PROTOCOL_VERIFIER.md)
-- Bitcoin/BIP-110 boundary: [`src/control_model/bip110.rs`](../../src/control_model/bip110.rs)
-  and [`docs/BIP110_ALIGNMENT.md`](../BIP110_ALIGNMENT.md)
 - Architecture boundaries: [`docs/ARCHITECTURE_BOUNDARIES.md`](../ARCHITECTURE_BOUNDARIES.md)
 - Downstream contracts: [enclave SDK issue #179](https://github.com/Conxian/conxius-enclave-sdk/issues/179),
   [Gateway issue #245](https://github.com/Conxian/conxian-gateway/issues/245),

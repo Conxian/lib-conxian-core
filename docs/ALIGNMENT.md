@@ -2,20 +2,13 @@
 
 > **Status**: Active | **Last Updated**: 2026-09-11 | **Version**: 0.3.3
 
-## BIP-110 Position Statement
+## BIP Support Position
 
-Conxian Labs **supports BIP-110** (Reduced Data Temporary Softfork) as it aligns with our core principles:
-
-### Why BIP-110 Matters
-
-| Principle | BIP-110 | Conxian |
-|----------|---------|---------|
-| Peer-to-peer cash | Limits data embedding | Non-custodial architecture |
-| Decentralization | Lowers node costs | Hardware-enclave signing |
-| Sound money | Focus on monetary use | Trust tier enforcement |
-| Original vision | Bitcoin as money | "User owns the train" |
-
-See [BIP110_ALIGNMENT.md](BIP110_ALIGNMENT.md) for full guidance.
+Conxian Labs ships only what Bitcoin mainnet runs. A BIP informs shipped
+behaviour when it is `Deployed` and activated; `Complete` means the
+specification is finished, not that the network enforces it. BIP-110 is
+`Closed` and was never activated, so the limits Core once modelled were removed
+rather than left as an optional check.
 
 ## Executive Summary
 
@@ -70,7 +63,6 @@ This repository provides **shared protocol primitives** that are consumed by all
 
 | Module | Purpose | Lines | Strategic Value |
 |--------|---------|-------|-----------------|
-| `control_model/` | Trust tiers, lifecycle states, invariant validation, BIP-110, risk profiles, wallet authority | ~679 | **HIGH** - Core taxonomy |
 | `anchoring.rs` | State root persistence models | ~285 | **HIGH** - Protocol contract |
 | `adapters/` | UniversalChainAdapter trait, 6 chain adapters, StateProofError | ~864 | **HIGH** - CXIP-21 |
 | `deployment.rs` | Deployment manifests and verification | ~200 | **MEDIUM** - Platform contract |
@@ -347,16 +339,10 @@ secp256k1 = "0.31"             # Align with SDK
   `lib-conxian-core-enclave` compatibility boundary
 - [ ] Align all beta dependencies to stable versions
 - [ ] Publish comprehensive API documentation
-- [ ] Evaluate BIP-110 activation impact across all repos
 
-### BIP-110 Alignment
+### BIP Support Alignment
 
-- [ ] Add `bip110_compliant` feature flag to conxius-enclave-sdk
 - [ ] Update fee estimation in conxius-wallet for clean blocks
-- [ ] Verify Silent Payments (BIP-352) compatibility with BIP-110
-- [ ] Document BIP-110 compliance in all Bitcoin-related code
-
-See [BIP110_ALIGNMENT.md](BIP110_ALIGNMENT.md) for full BIP-110 guidance.
 
 ## Contact
 

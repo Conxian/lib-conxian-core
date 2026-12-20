@@ -379,7 +379,7 @@ fn demo_error_injection() {
     println!("║  SCENARIO 4: Error injection — fault tolerance          ║");
     println!("╚══════════════════════════════════════════════════════════╝\n");
 
-    let chain = Chain::Ethereum; // avoid BIP-110 preflight for error injection tests
+    let chain = Chain::Ethereum;
     let key_id = "fault-key";
     let request = make_request(chain.clone(), SigningAlgorithm::EcdsaSecp256k1, b"fault-test");
     let envelope = test_envelope();
