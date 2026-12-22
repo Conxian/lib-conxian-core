@@ -68,3 +68,8 @@ __pycache__/
 htmlcov/
 enclave-poc/Cargo.lock
 .env
+
+# chunk runtime state (config.json is tracked)
+.chunk/*-pool.json
+.chunk/cache/
+.agent_tmp/
