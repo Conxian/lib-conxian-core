@@ -66,18 +66,13 @@ The status values are deliberately separate:
 | Miniscript satisfaction | Witness construction, preimages, signatures, and timelock satisfaction. | **Downstream-owned.** | SDK/wallet and transaction-aware policy owner. |
 | Miniscript execution | Script interpreter and satisfaction validity. | **Downstream-owned.** | BIP-342/Tapscript runtime owner. |
 
-### BIP-341 control blocks versus BIP-110 size policy
-
-These are different contracts and must not be conflated:
+### BIP-341 control-block shape
 
 - **BIP-341 shape:** `33 + 32m` bytes, `m` in `0..=128`, maximum `4129` bytes. This is validated
   by `inspect_control_block`/`validate_control_block`.
-- **BIP-110 proposal size policy:** the existing preflight contract has a separate explicitly
-  classified control-block measurement with a `257`-byte proposal limit. That is a policy-size
-  check, not a BIP-341 shape check. A control block can satisfy one boundary and fail the other.
 
-The BIP-110 distinction is documented in [`docs/BIP110_ALIGNMENT.md`](../BIP110_ALIGNMENT.md).
-The Taproot module does not reuse, widen, or reinterpret the BIP-110 `257`-byte field.
+The control-block boundary is inclusive at `257` bytes and rejects `258`. Core no longer models a
+reduced-data proposal limit alongside it, so this is the only size contract Core asserts.
 
 ## Deterministic vector matrix
 
@@ -148,8 +143,8 @@ Recommended downstream sequence:
 4. Use `validate_miniscript_handoff` only for compiler-produced public metadata. Keep policy text,
    descriptors, keys, preimages, signatures, and satisfaction witnesses in the owning downstream
    boundary.
-5. Apply BIP-342 execution/resource rules and any BIP-110 policy checks in the same downstream
-   transaction/runtime context; do not substitute one for the other.
+5. Apply BIP-342 execution/resource rules in the downstream transaction/runtime context; Core
+   asserts no script-size policy of its own.
 
 ## Unresolved gaps
 
@@ -170,6 +165,5 @@ Recommended downstream sequence:
 - [BIP-342: Validation of Taproot Scripts](https://github.com/bitcoin/bips/blob/master/bip-0342.mediawiki)
 - [BIP-379: Miniscript](https://github.com/bitcoin/bips/blob/master/bip-0379.md)
 - [BIP-340: Schnorr signatures](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki)
-- [Core BIP-110 alignment](../BIP110_ALIGNMENT.md)
 - [Core Bitcoin signing handoff](../signing/bitcoin.md)
 - [Architecture boundaries](../ARCHITECTURE_BOUNDARIES.md)

@@ -171,19 +171,10 @@ fn demo_strict_tier_signing() {
     let policy = policy_context_for_tier(TrustTier::Strict);
 
     println!("  [CORE] Trust tier: Strict (HardwareBacked attestation)");
-    println!("  [CORE] Chain: Bitcoin (requires BIP-110 preflight)");
+    println!("  [CORE] Chain: Bitcoin");
     println!("  [CORE] Algorithm: SchnorrSecp256k1 (Taproot)");
 
-    // Bitcoin must use sign_digest_with_bip110_preflight
-    let preflight = lib_conxian_core::control_model::Bip110PreflightRequest::new(
-        lib_conxian_core::control_model::Bip110PreflightPhase::PreConstruction,
-        lib_conxian_core::control_model::Bip110OperationContext::BitcoinTransaction,
-        lib_conxian_core::control_model::Bip110PreflightMeasurements::new(
-            vec![256], vec![83], vec![34], vec![256],
-        ),
-    );
-
-            match adapter.sign_digest_with_bip110_preflight(&request, &preflight, &envelope, &policy) {
+    match adapter.sign_digest(&request, &envelope, &policy) {
         Ok(response) => {
             println!("  вњ… MOCK ADAPTER SUCCESS (NOT HARDWARE EVIDENCE)");
             println!("     Signature: {}...", &hex::encode(&response.signature.bytes)[..32]);
@@ -388,7 +379,7 @@ fn demo_error_injection() {
     println!("║  SCENARIO 4: Error injection — fault tolerance          ║");
     println!("╚══════════════════════════════════════════════════════════╝\n");
 
-    let chain = Chain::Ethereum; // avoid BIP-110 preflight for error injection tests
+    let chain = Chain::Ethereum;
     let key_id = "fault-key";
     let request = make_request(chain.clone(), SigningAlgorithm::EcdsaSecp256k1, b"fault-test");
     let envelope = test_envelope();

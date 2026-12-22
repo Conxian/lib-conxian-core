@@ -11,7 +11,6 @@
 - cross-layer safety and verification primitives
 - signer policy abstractions
 - shared data structures used by multiple layer adapters
-- the versioned BIP-110 preflight request/result/error contract, including fixed-width byte
   measurements, phase/source provenance checks, deterministic findings, and the 257-byte
   Taproot control-block size boundary
 
