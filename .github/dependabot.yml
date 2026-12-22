@@ -9,6 +9,13 @@ updates:
       rust-dependencies:
         patterns:
           - "*"
+    ignore:
+      # bitcoin 0.32.103 removed `Features::required_unknown_bits_from_iter`, which
+      # lightning 0.2.9 (newest stable; 0.3.0 is only a release candidate) still
+      # calls, so the lockfile bump fails to compile. Remove this once lightning
+      # 0.3.0 ships stable and core can move to it.
+      - dependency-name: "bitcoin"
+        versions: ["0.32.103"]
 
   - package-ecosystem: "github-actions"
     target-branch: "dev"
