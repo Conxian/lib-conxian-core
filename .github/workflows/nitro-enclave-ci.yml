@@ -1,4 +1,5 @@
 name: Nitro Enclave Signing Pipeline
+# blocked-provider: aws — No AWS credentials are available (InvalidClientTokenId). The provision step is gated behind inputs.provision_aws; it becomes valid with an OIDC role.
 
 on:
   push:
