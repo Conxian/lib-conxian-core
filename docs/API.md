@@ -1,4 +1,4 @@
-# lib-conxian-core API Reference v0.3.3
+# lib-conxian-core API Reference v0.4.1
 
 For the deterministic, offline core-to-downstream contract fixture layer, see
 [`INTEGRATION_TESTING.md`](INTEGRATION_TESTING.md). It records the exact contract pins, fixture
@@ -78,8 +78,6 @@ Canonical types for protocol orchestration and trust.
   OP_RETURN validation. Its `script_pubkey_size` argument is one full serialized non-OP_RETURN
   ScriptPubKey. Both measurements include the complete serialized script, including opcodes and
   data-push prefixes, rather than only the output payload.
-- `Bip110Limits`: Canonical BIP-110 size-policy limits for core validation.
-- `Bip110TransactionShape`: Serializable transaction-wide size metadata for the BIP-110 contract.
 - `Bip110PreflightRequest` / `Bip110PreflightResult`: Versioned, serializable pre-construction and
   post-serialization request/result envelopes with fixed-width `u64` byte measurements and an
   explicit `Bip110MeasurementSource` provenance label. Pre-construction is caller-classified
@@ -93,7 +91,6 @@ Canonical types for protocol orchestration and trust.
   admissibility does not validate BIP-341 shape, commitments, or cryptography.
 - `Bip110OperationContext`: Stable context strings; only `bitcoin_transaction` is supported in
   API version 1, while known protocol-specific and unknown contexts fail closed.
-- See [`BIP110_ALIGNMENT.md`](BIP110_ALIGNMENT.md) for the full rule matrix, proposal/deployment assumptions, byte-measurement semantics, context exceptions, and downstream ownership.
 - `PartnerLead`: Intake model for ecosystem integrations (CON-63).
 - `Chain`: Supported networks including Bitcoin, Stacks, CosmosHub, Solana, and Eclipse (ADR-006).
 
@@ -202,18 +199,15 @@ the explicit four-file boundary allowlist:
 - `verifier_boundary.json` covers proof and finality request/result shapes,
   capability advertisements, malformed proof input, stale evidence returned by
   a named test-only backend, and policy rejection of degraded evidence.
-- `bip110_preflight.json` covers compliant and non-compliant measurements plus
-  rejection of an unsupported API version.
 - `adapter_contracts.json` covers representative `TxParams`, chain-family, trust,
   address, and fee contract metadata for local adapter doubles/implementations.
 
 **Manifest-indexed cases layer.** `tests/fixtures/manifest.json` indexes the
 `cases` arrays in `signing_success.json`, `signing_failures.json`,
-`verifier_success.json`, `verifier_failures.json`, `bip110_cases.json`, and
-`adapter_cases.json`. `tests/golden_serialization.rs` validates the manifest
+`verifier_success.json`, `verifier_failures.json`, and `adapter_cases.json`. `tests/golden_serialization.rs` validates the manifest
 version, row-to-case mapping, outcome classification, and complete fixture
 inventory; `tests/deterministic_contracts.rs` exercises the signer, verifier,
-and BIP-110 case expectations; and `tests/adapter_conformance.rs` exercises
+and verifier case expectations; and `tests/adapter_conformance.rs` exercises
 the adapter DTO, typed-error, and rollout cases.
 
 Fixtures are synthetic, deterministic, and safe to commit. They contain no
@@ -225,10 +219,9 @@ preserves the typed `ProtocolVerifierError::StaleReference` shape through a
 test-only backend because the current Core façade does not acquire live evidence.
 
 The compatibility assumptions recorded by this checkpoint are limited to the
-Core package `lib-conxian-core` `0.3.3`, Rust `1.98.1`, the default feature set
+Core package `lib-conxian-core` `0.4.1`, Rust `1.100.0`, the default feature set
 (`default = []`),
-`UNIVERSAL_CHAIN_SIGNER_API_VERSION = 1`,
-`BIP110_PREFLIGHT_API_VERSION = 1`, and
+`UNIVERSAL_CHAIN_SIGNER_API_VERSION = 1` and
 `PROTOCOL_VERIFIER_EVIDENCE_BINDING_VERSION = 1` with the Core evidence-binding
 domain constant. The known optional production SDK assumption is the existing
 `conxius-enclave-sdk` `2.1.0` declaration; this Core-only fixture layer deliberately does
@@ -253,7 +246,6 @@ cargo test --locked --test deterministic_contracts
 cargo test --locked --test adapter_conformance
 cargo test --locked --test universal_chain_signer
 cargo test --locked --test protocol_verifier
-cargo test --locked --test bip110_preflight
 ```
 
 The existing workspace CI remains the broader validation path. Live downstream

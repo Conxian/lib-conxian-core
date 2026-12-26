@@ -79,7 +79,6 @@ The initial denominator is the normalized repository path set
   behavior.
 - `generated/**`, `vendor/**`, and `target/**` are generated or dependency
   artifacts and are excluded.
-- No difficult signing, verifier, trust-policy, adapter, or BIP-110 source is
   excluded merely because it is difficult to cover.
 
 The denominator is intentionally path-based. Inline `#[cfg(test)]` modules
@@ -116,33 +115,16 @@ environment/configuration dumps, credentials, or private keys.
 | Signing | `src/signing.rs` | Lines | **>= 100%** |
 | Verification | `src/verifier.rs` | Lines | **>= 100%** |
 | Trust policy | `src/control_model/trust.rs` | Functions | **100%** |
-| BIP-110 | `src/control_model/bip110.rs`, `src/control_model/bip110_preflight.rs`, and `src/bitcoin/bip110_builder.rs` | Lines | **>= 100%** |
 | UCS | `src/signing.rs` | Functions | **100%** |
 
 The trust-policy target is a function-coverage floor paired with review of all
 decision/branch intent. It is not a claim that function coverage proves every
-trust-tier combination. The BIP-110 target is paired with the boundary matrix
-below, because a line percentage alone does not demonstrate boundary behavior.
-
-## BIP-110 boundary matrix
-
-The BIP-110 tests must keep the following boundary cases explicit for every
-applicable measurement field:
-
-| Measurement | Required cases |
-| --- | --- |
-| Pushdata | Exact 256-byte limit passes; 257 bytes fails |
-| `OP_RETURN` | Exact 83-byte limit passes; 84 bytes fails |
-| ScriptPubKey | Exact 34-byte limit passes; 35 bytes fails |
-| Witness element | Exact 256-byte limit passes; 257 bytes fails |
-| Preflight structure | Missing measurements, phase/source mismatch, disabled compliance, and unknown context fail closed |
-| Occurrence handling | Multiple violations preserve category and occurrence order |
-| Taproot control block | The separate boundary is inclusive at its limit and rejects the next byte |
+trust-tier combination.
 
 Taproot, BIP-341/BIP-342, Miniscript, DLC, and other specialized contexts must
 not be represented as generic byte-size coverage. Where Core does not own the
-parser/interpreter contract, the preflight context is an explicit fail-closed
-gap and the owning adapter/SDK must provide the deeper evidence.
+parser/interpreter contract, the owning adapter/SDK must provide the deeper
+evidence.
 
 ## Historical and current baselines
 
@@ -153,8 +135,8 @@ reproducible CI artifact rather than a checked-in generated report.
 
 The historical baseline uses
 `4065271bf6d9b035aa17f1c454f6a1db0c54754c`, the SHA required by CON-1504. It
-predates the finalized `src/signing.rs`, `src/verifier.rs`, and BIP-110
-preflight modules, so its missing named scopes are labeled **historical
+predates the finalized `src/signing.rs` and `src/verifier.rs` modules, so its
+missing named scopes are labeled **historical
 pre-critical-module** rather than treated as current enforcement evidence.
 
 The current candidate snapshot is the exact PR base commit from GitHub at the
@@ -193,7 +175,6 @@ control.
   `ObserverOnly` decision intent, including incompatible verification classes
   and fail-closed defaults. Function coverage is a floor, not a substitute for
   the decision matrix.
-- **BIP-110:** maintain exact-limit/limit-plus-one vectors, aggregate
   violation ordering, preflight structural failures, provenance/phase checks,
   and disabled-compliance rejection.
 - **BIP-341/BIP-342/Miniscript:** parser/interpreter behavior is outside current

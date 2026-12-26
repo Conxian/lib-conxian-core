@@ -38,7 +38,7 @@
       ],
       "metric": "lines",
       "minimum_percent": 100.0,
-      "description": "Universal signing contracts and validation — critical path; all signing operations must be covered",
+      "description": "Universal signing contracts and validation \u2014 critical path; all signing operations must be covered",
       "chain_matrix": [
         "bitcoin",
         "stacks",
@@ -54,7 +54,7 @@
       ],
       "metric": "lines",
       "minimum_percent": 100.0,
-      "description": "Protocol verifier facade and policy enforcement — critical path; all capability and finality branches covered",
+      "description": "Protocol verifier facade and policy enforcement \u2014 critical path; all capability and finality branches covered",
       "chain_matrix": [
         "bitcoin",
         "stacks",
@@ -72,17 +72,6 @@
       "minimum_percent": 100.0,
       "description": "Trust-policy functions covered for every decision intent",
       "branch_intent": "Decision and branch intent is reviewed against the trust-tier taxonomy; LLVM branch metrics remain report-only until stable support is available."
-    },
-    "bip110": {
-      "files": [
-        "src/control_model/bip110.rs",
-        "src/control_model/bip110_preflight.rs",
-        "src/bitcoin/bip110_builder.rs"
-      ],
-      "metric": "lines",
-      "minimum_percent": 100.0,
-      "description": "BIP-110 limits, transaction preflight, and builder guard — critical path; all edge cases covered",
-      "boundary_matrix": "docs/COVERAGE.md#bip-110-boundary-matrix"
     },
     "ucs": {
       "files": [

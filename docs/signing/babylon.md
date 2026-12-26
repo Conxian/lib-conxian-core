@@ -63,7 +63,7 @@ and EOTS proof production are outside the Core signer contract.
 | Step | Owner | Inputs and evidence | Core contract / boundary | Output | Stop condition |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Gateway | Staker public key, finality-provider public key, amount, lock time | Core supplies the `StakingIntent` DTO/model; Gateway/downstream owns construction, policy validation, persistence, and the explicit Babylon or Bitcoin signing identity | Gateway-owned reviewable staking intent | Missing keys, zero/invalid amount, or invalid lock policy |
-| 2 | Gateway + transaction adapter | UTXOs, staking script, checkpoint/delegation fields, Bitcoin sighash context | Core does not build the transaction; it carries only the explicit signing payload and metadata | Unsigned Bitcoin transaction bytes | Unsupported script context or unclassified BIP-110 surface |
+| 2 | Gateway + transaction adapter | UTXOs, staking script, checkpoint/delegation fields, Bitcoin sighash context | Core does not build the transaction; it carries only the explicit signing payload and metadata | Unsigned Bitcoin transaction bytes | Unsupported script context |
 | 3 | Wallet + SDK | `SignRequest`, capability advertisement, attestation/policy evidence | UCS fail-closed request/response validation | `SignResponse` for the actual Bitcoin transaction | Target mismatch, unsupported operation, malformed payload, or backend failure |
 | 4 | Nexus | Transaction id, block header chain, confirmations, proof provenance | `ProtocolVerifier` validates state/finality evidence around a Nexus backend | Verified Bitcoin header/finality result | Stale/malformed proof, unverified header, evidence mismatch, or non-final required state |
 | 5 | Nexus | BTC header context, EOTS proof, checkpoint/evidence binding | Core can carry `ProofData` and policy metadata; the façade does not implement EOTS math | Verified Babylon evidence or typed failure | No production EOTS verifier, invalid signature, wrong height, wrong checkpoint, or policy block |
@@ -77,8 +77,8 @@ and EOTS proof production are outside the Core signer contract.
 - A Gateway/downstream-constructed `StakingIntent` with staker key,
   finality-provider key, amount, and lock time; Core supplies the DTO/model but
   does not validate or persist the staking policy.
-- Fully constructed Bitcoin transaction bytes and the parsed context required
-  by the downstream adapter to classify BIP-110 surfaces.
+- Fully constructed Bitcoin transaction bytes and the parsed context the
+  downstream adapter needs to classify the transaction surfaces.
 - BTC header/proof data, checkpoint reference, EOTS proof, provenance, and
   finality policy supplied by Nexus/Gateway.
 - User approval and attestation/policy evidence owned by Wallet and the SDK.
@@ -110,10 +110,9 @@ applicable. BTC finality for a staking transaction must be evaluated on the
 Bitcoin transaction/header evidence, not inferred from a Babylon intent or a
 non-empty proof string.
 
-BIP-110 applies to actual Bitcoin staking/delegation/unbonding/withdrawal or
-checkpoint transaction bytes. BTC header observations and EOTS/Babylon
-messages are off-chain evidence and must not be relabeled as Bitcoin pushdata
-or witness elements merely because the protocol is Bitcoin-anchored.
+BTC header observations and EOTS/Babylon messages are off-chain evidence and
+must not be relabeled as Bitcoin pushdata or witness elements merely because
+the protocol is Bitcoin-anchored.
 
 ## Retry versus terminal semantics
 
@@ -139,9 +138,7 @@ an observation-only success.
   signature.
 - Require Bitcoin header/finality evidence from a policy-compatible verifier
   before staking, unbonding, withdrawal, or checkpoint-dependent effects.
-- Apply BIP-110 checks to actual Bitcoin transaction surfaces with an enabled
-  compliance configuration; do not classify off-chain Babylon messages as
-  Bitcoin data surfaces.
+- Do not classify off-chain Babylon messages as Bitcoin data surfaces.
 - Never release funds or advance a terminal lifecycle state after any failed
   signer, proof, checkpoint, policy, or finality precondition.
 
@@ -166,7 +163,6 @@ an observation-only success.
 - Chain mapping and trust tiers: [`src/control_model/trust.rs`](../../src/control_model/trust.rs)
 - Protocol verification: [`src/verifier.rs`](../../src/verifier.rs) and
   [`docs/architecture/PROTOCOL_VERIFIER.md`](../architecture/PROTOCOL_VERIFIER.md)
-- BIP-110 Bitcoin-surface boundary: [`docs/BIP110_ALIGNMENT.md`](../BIP110_ALIGNMENT.md)
 - Architecture boundaries: [`docs/ARCHITECTURE_BOUNDARIES.md`](../ARCHITECTURE_BOUNDARIES.md)
 - Downstream contracts: [enclave SDK issue #179](https://github.com/Conxian/conxius-enclave-sdk/issues/179),
   [Gateway issue #245](https://github.com/Conxian/conxian-gateway/issues/245),

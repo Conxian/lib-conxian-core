@@ -68,8 +68,6 @@ sdk-signing = ["conxius-enclave-sdk"]
 # Without these, the SDK boundary types validate structurally but fail closed
 # (ProtocolUnsupported / VerificationUnavailable). Enabling them activates the
 # value-bearing execution paths and unlocks the cfg-gated modules below.
-# BIP-110 executable validators (bip110, bip322, control_model_adapter)
-sdk-bip110-compliant = ["conxius-enclave-sdk/bip110_compliant"]
 # FROST threshold signing + `protocol::frost_crypto` module
 sdk-frost-crypto = ["conxius-enclave-sdk/frost-crypto"]
 # Fedimint e-cash mint ops + `protocol::nexus::fedimint_crypto` module
@@ -96,7 +94,6 @@ full-sdk = [
     "sdk-nexus",
     "sdk-infrastructure",
     "sdk-signing",
-    "sdk-bip110-compliant",
     "sdk-frost-crypto",
     "sdk-fedimint-crypto",
     "sdk-groth16",

@@ -19,7 +19,6 @@ This document defines the canonical repository and runtime ownership for the Con
 ### 2.1 Protocol Core (`lib-conxian-core`)
 - **Canonical protocol primitives**: control models, lifecycle state machines,
   chain adapters, and invariant validation.
-- **Contract surfaces**: platform-neutral signing, verifier, and BIP-110
   preflight contracts.
 - **Explicit non-ownership**: Core is not the production Vault SDK and does not
   own hardware, provider behavior, runtime orchestration, persistence, or
@@ -36,7 +35,6 @@ This document defines the canonical repository and runtime ownership for the Con
 
 ### 2.3 Core/SDK companion adapter (`lib-conxian-core-enclave`)
 - Maps the exact published SDK API to Core's typed contracts.
-- Enforces Core-first fail-closed gates such as BIP-110 preflight.
 - Does not implement hardware providers, attestation cryptography, persistence,
   networking, or runtime orchestration.
 

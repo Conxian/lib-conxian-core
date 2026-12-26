@@ -12,9 +12,9 @@ Only the current active release line is supported with security updates and vuln
 
 | Release Line | Supported | Notes |
 | :--- | :--- | :--- |
-| **v0.3.x** | :white_check_mark: **Yes** | Active stable line (`v0.3.3`) |
-| **v0.2.x** | :x: No | EOL (End of Life) |
-| **< v0.2.0** | :x: No | EOL |
+| **v0.4.x** | :white_check_mark: **Yes** | Active stable line (`v0.4.1`) |
+| **v0.3.x** | :x: No | EOL (End of Life) |
+| **< v0.3.0** | :x: No | EOL |
 
 ---
 

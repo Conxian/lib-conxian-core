@@ -53,7 +53,7 @@ fee rules, federation threshold policy, or peg script semantics from the
 | Step | Owner | Inputs and evidence | Core contract / boundary | Output | Stop condition |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Wallet + Gateway | Direction, amount, Liquid/Bitcoin destination, fee and federation policy | Select `Chain::Liquid` for sidechain bytes or `Chain::Bitcoin` for L1 bytes | Reviewable intent and target | Missing/invalid destination, amount, or policy |
-| 2 | Gateway + downstream Elements/Bitcoin adapter | UTXOs, peg script, Elements inputs/outputs, blinding/asset context, sighash bytes | Core does not build either transaction; it accepts explicit signing bytes and metadata | Unsigned transaction surface | Unsupported serialization, missing confidential context, or unclassified Bitcoin BIP-110 surface |
+| 2 | Gateway + downstream Elements/Bitcoin adapter | UTXOs, peg script, Elements inputs/outputs, blinding/asset context, sighash bytes | Core does not build either transaction; it accepts explicit signing bytes and metadata | Unsigned transaction surface | Unsupported serialization or missing confidential context |
 | 3 | Wallet + SDK | `SignRequest`, capability advertisement, attestation, federation/member policy | UCS validates request/response metadata and fails closed | `SignResponse` | Unsupported capability, malformed payload, backend failure, or invalid response |
 | 4 | Nexus | Liquid block/proof, federation/peg evidence, Bitcoin txid and headers where applicable | `ProtocolVerifier` validates the evidence envelope and policy metadata around a real backend | Verified or non-final evidence | Structural-only proof, stale/malformed proof, identity mismatch, or policy block |
 | 5 | Gateway | Verified evidence, signer quorum, provider response, timelock/release policy | Core supplies typed inputs; Gateway owns persistence and side effects | Peg-in/out status and release decision | Missing quorum, failed proof, failed policy, or missing Bitcoin finality |
@@ -68,8 +68,8 @@ fee rules, federation threshold policy, or peg script semantics from the
   does not supply confidential transaction serialization or peg scripts.
 - For Liquid proof decisions, the actual block/proof/evidence format and
   provenance required by a Nexus verifier backend.
-- For a Bitcoin-side peg, parsed transaction context for BIP-110 size checks
-  and a Bitcoin finality request when policy requires it.
+- For a Bitcoin-side peg, parsed transaction context and a Bitcoin finality
+  request when policy requires it.
 - Wallet approval, SDK attestation, federation/provider acknowledgements, and
   Gateway policy context.
 
@@ -96,10 +96,8 @@ is typed `StateProofError::Unavailable`. `LiquidAdapter::validate_address`
 still checks only `ex1`/`tlq1` prefix and minimum length. These APIs are not
 confidential proof, Merkle proof, Elements consensus, or federation verification.
 
-BIP-110 applies to a Bitcoin L1 peg transaction only when its actual outputs,
-scripts, and applicable witness elements are serialized on Bitcoin. Liquid
-sidechain transactions and confidential proofs are not Bitcoin pushdata merely
-because the system is Bitcoin-family mapped.
+Liquid sidechain transactions and confidential proofs are not Bitcoin pushdata
+merely because the system is Bitcoin-family mapped.
 
 ## Retry versus terminal semantics
 
@@ -124,8 +122,7 @@ unsupported result into cryptographic proof.
   confidential-asset, federation, or Elements consensus evidence.
 - Require a policy-compatible `ProtocolVerifier` result and required Bitcoin
   finality before a peg release or irreversible side effect.
-- Apply BIP-110 only to parsed Bitcoin surfaces with an enabled compliance
-  configuration; reject unknown/unclassified transaction context.
+- Reject unknown or unclassified transaction context.
 - Stop after any failed signer, quorum, proof, policy, or finality precondition.
 
 ## Known gaps and unsupported behavior
@@ -149,8 +146,6 @@ unsupported result into cryptographic proof.
 - Chain-family mapping: [`src/control_model/trust.rs`](../../src/control_model/trust.rs)
 - Protocol verification: [`src/verifier.rs`](../../src/verifier.rs) and
   [`docs/architecture/PROTOCOL_VERIFIER.md`](../architecture/PROTOCOL_VERIFIER.md)
-- BIP-110 Bitcoin-surface boundary: [`src/control_model/bip110.rs`](../../src/control_model/bip110.rs)
-  and [`docs/BIP110_ALIGNMENT.md`](../BIP110_ALIGNMENT.md)
 - Architecture boundaries: [`docs/ARCHITECTURE_BOUNDARIES.md`](../ARCHITECTURE_BOUNDARIES.md)
 - Downstream contracts: [enclave SDK issue #179](https://github.com/Conxian/conxius-enclave-sdk/issues/179),
   [Gateway issue #245](https://github.com/Conxian/conxian-gateway/issues/245),
