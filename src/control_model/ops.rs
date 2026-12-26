@@ -108,7 +108,7 @@ pub struct FinancialMetrics {
     pub mrr_usd: f64,
     pub arr_usd: f64,
     pub churn_rate_pct: f64,
-    pub protocol_fees_collected_usd: f64,
+    pub service_fees_collected_usd: f64,
     pub last_updated: chrono::DateTime<chrono::Utc>,
 }
 
