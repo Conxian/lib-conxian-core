@@ -13,7 +13,6 @@ The tests cover public, platform-neutral contracts:
 - Universal Chain Signer (UCS) request/result serialization, capability gating, and response
   postconditions.
 - ProtocolVerifier proof, provenance, trust-policy, finality, and fixed-clock validation.
-- BIP-110 preflight boundary measurements, ordered findings, unsupported contexts, and missing
   measurement fail-closed behavior.
 - Structural DTO and rollout behavior for representative Bitcoin/Babylon or Liquid, Stacks/sBTC,
   RGB, and DLC surfaces.
@@ -48,7 +47,6 @@ boundary rather than a simulator or provider implementation. Coverage includes:
 - `ObserverOnly` never invokes the provider;
 - the deny-by-default chain/algorithm capability gate, including invalid-pair
   zero-call assertions and the Schnorr getter fail-closed rule; and
-- BIP-110 rejection before provider invocation, plus inclusive compliant
   boundary values.
 
 The tests do not verify hardware, cryptographic attestation, simulator success,
@@ -61,9 +59,8 @@ Golden JSON files are under [`../tests/fixtures/`](../tests/fixtures/) and are i
 `manifest.json`. The manifest requires:
 
 - fixture schema version `1`;
-- package `lib-conxian-core` version `0.3.3`;
+- package `lib-conxian-core` version `0.4.1`;
 - UCS API version `1`;
-- BIP-110 preflight API version `1`;
 - ProtocolVerifier evidence-binding version `1` and domain
   `lib-conxian-core/protocol-verifier/evidence-binding`.
 
@@ -74,16 +71,13 @@ RPC URLs, network credentials, environment-specific branches, or real production
 Every manifest-indexed fixture file has a schema version and `cases` array. Tests load every file
 listed by the manifest, reject unlisted cases-based files, compare all case IDs against the
 manifest, and exercise JSON deserialize/serialize/deserialize structural round trips. The legacy
-boundary fixtures `adapter_contracts.json`, `bip110_preflight.json`, `signing_boundary.json`, and
+boundary fixtures `adapter_contracts.json`, `signing_boundary.json`, and
 `verifier_boundary.json` are intentionally outside that manifest inventory and are consumed
 separately by `core_to_downstream_integration.rs`. A new cases-based fixture must be added to the
 manifest in the same change.
 
-The BIP-110 fixtures represent classified measurements supplied by a transaction-aware caller;
-they do not turn Core into a transaction parser or consensus validator. The Taproot control-block
-fixture uses the current inclusive limit of `257` bytes. `258` is a violation. The ordinary limits
-remain 256-byte pushdata and witness elements, 83-byte OP_RETURN ScriptPubKeys, and 34-byte
-non-OP_RETURN ScriptPubKeys.
+The Taproot control-block fixture uses the current inclusive limit of `257` bytes. `258` is a
+violation. Those fixtures do not turn Core into a transaction parser or consensus validator.
 
 Evidence envelopes are used for deterministic stale and policy-blocked rejection paths. Avoid
 long-lived success fixtures that require ambient-clock evidence-binding computation until a fixed
@@ -96,9 +90,8 @@ The exact pins represented by this checkpoint are:
 
 | Surface | Current checkpoint |
 | --- | --- |
-| Core package | `lib-conxian-core` `0.3.3` |
+| Core package | `lib-conxian-core` `0.4.1` |
 | UCS | API version `1` |
-| BIP-110 preflight | API version `1` |
 | ProtocolVerifier evidence binding | version `1`, domain `lib-conxian-core/protocol-verifier/evidence-binding` |
 | Optional SDK dependency in Core manifest | `conxius-enclave-sdk` Git tag `v2.1.0` (manifest package version `2.1.0`) |
 | Companion adapter workspace member | `lib-conxian-core-enclave` against exact SDK `2.0.17`; default features remain minimal |
@@ -147,7 +140,7 @@ cargo package -p lib-conxian-core-enclave --locked --allow-dirty --no-verify
 The add-on package check is a release/package dry-run for the workspace
 member. Its manifest keeps the local path for workspace builds and declares
 the compatible published Core requirement `lib-conxian-core = "0.4.0"` so Cargo
-can produce a registry-ready package manifest. The check requires Core `0.3.3`
+can produce a registry-ready package manifest. The check requires Core `0.4.1`
 to be available from the configured registry; before that publication Cargo
 must reject resolution rather than silently selecting the older published
 `0.2.11` Core release.

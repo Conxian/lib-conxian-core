@@ -4,8 +4,7 @@
 
 This guide covers Bitcoin message, digest, and transaction-signing handoffs in
 the current Core contract. Core supplies platform-neutral signing DTOs,
-capability checks, BIP-110 size metadata validation, and verifier/finality
-contracts. It does **not** contain a production `UniversalChainSigner`, PSBT
+capability checks, and verifier/finality contracts. It does **not** contain a production `UniversalChainSigner`, PSBT
 processor, transaction builder, Taproot interpreter, script engine, RPC client,
 or broadcast path.
 
@@ -57,40 +56,26 @@ signer signs only the exact supplied `SigningPayload::Message` bytes or
 `SigningPayload::Digest` bytes; it does not choose a sighash, construct a
 preimage, or interpret a script. Core can carry the resulting bytes through a
 `SignRequest` or validate public response metadata, but it does not construct
-or interpret Bitcoin transactions or BIP-341/BIP-342 scripts. See the BIP-110
-matrix for the current parser/interpreter boundary in
-[`docs/BIP110_ALIGNMENT.md`](../BIP110_ALIGNMENT.md).
+or interpret Bitcoin transactions or BIP-341/BIP-342 scripts.
 The neutral structural API and vector matrix for this boundary is documented in
 [`docs/bitcoin/TAPROOT_MINISCRIPT_SUPPORT.md`](../bitcoin/TAPROOT_MINISCRIPT_SUPPORT.md); its
 successful results do not claim cryptographic verification or script execution.
 
-### BIP-110 preflight boundary
+### No reduced-data preflight
 
-Before a Bitcoin transaction is signed or broadcast, a transaction-aware
-downstream component must parse and classify the relevant surfaces and populate
-`Bip110TransactionShape`. The enabled Core size contract is:
-
-- applicable pushdata payload: **256 bytes maximum**;
-- complete OP_RETURN ScriptPubKey: **83 bytes maximum**;
-- complete non-OP_RETURN ScriptPubKey: **34 bytes maximum**; and
-- applicable witness element: **256 bytes maximum**.
-
-`Bip110Compliance::new()` enables those checks. The derived
-`Bip110Compliance::default()` is intentionally **disabled**, so a caller that
-uses `default()` must not treat a successful result as BIP-110 compliance. The
-adapter still owns classification, BIP-16/BIP-141/BIP-341/BIP-342 context, and
-deployment or grandfathering decisions. See
-[`src/control_model/bip110.rs`](../../src/control_model/bip110.rs),
-[`src/control_model/trust.rs`](../../src/control_model/trust.rs), and
-[`docs/BIP110_ALIGNMENT.md`](../BIP110_ALIGNMENT.md).
+Core does not model BIP-110. The proposal is `Closed` and was never activated,
+so its size limits were removed from the control model rather than kept as an
+optional check: enforcing them would reject transactions mainnet accepts.
+Downstream components still own their own policy limits, but Core asserts none
+and Bitcoin signing is no longer gated on a preflight.
 
 ## Participant ownership
 
 | Participant | Owns in this flow | Does not own |
 | --- | --- | --- |
-| Core | `SignRequest`/`SignResponse`, `SignerCapabilities`, target validation, BIP-110 size contract, and protocol-verifier types | Bitcoin transaction construction, BIP-341 sighash/preimage selection, control-block/annex handling, BIP-342 script parsing/execution, private keys, network I/O, retries, or broadcast |
+| Core | `SignRequest`/`SignResponse`, `SignerCapabilities`, target validation, and protocol-verifier types | Bitcoin transaction construction, BIP-341 sighash/preimage selection, control-block/annex handling, BIP-342 script parsing/execution, private keys, network I/O, retries, or broadcast |
 | `conxius-enclave-sdk` | Hardware-backed custody, derivation, concrete ECDSA/Schnorr signing, attestation, and the concrete UCS implementation | Gateway routing and persistence |
-| Gateway | Intent orchestration, transaction-construction orchestration and adapter selection, provider selection, BIP-110 preflight policy, persistence, retries, broadcast, and external side effects | Key custody and replacement of Core DTO validation |
+| Gateway | Intent orchestration, transaction-construction orchestration and adapter selection, provider selection, persistence, retries, broadcast, and external side effects | Key custody and replacement of Core DTO validation |
 | Nexus | Bitcoin headers, UTXO/transaction observation, proof acquisition, and verifier backends | Signing keys and user approval |
 | Wallet | User review/approval, fee and destination policy, transaction-surface selection, and presentation of signer/verifier results | Canonical protocol DTO definitions, transaction/script construction truth, or enclave internals |
 
@@ -115,7 +100,7 @@ deployment or grandfathering decisions. See
 - Secret-free derivation path and purpose metadata.
 - For transaction signing, fully constructed bytes and the transaction-aware
   context needed by the downstream adapter to select BIP-341/BIP-342 rules and
-  classify BIP-110 surfaces.
+  classify the transaction surfaces.
 - For a state-proof flow, the requested chain identity, proof format, block
   reference, proof data, and any requested state root that the result must bind.
 - For a transaction-finality flow, the requested chain identity, transaction
@@ -126,7 +111,6 @@ deployment or grandfathering decisions. See
 
 - A validated `SignResponse` containing a signature, public verification key,
   chain address, and matching derivation context.
-- A BIP-110 compliance result with all applicable size vectors represented;
   `compliant` means only that the supplied size metadata passed the configured
   limits.
 - For state-proof verification, a `ProofVerificationResult` with the requested
@@ -185,7 +169,7 @@ The following is a flow-level distinction, not an automatic retry mechanism:
   policy permits waiting; or a finality request returns a non-final status that
   can be observed again.
 - **Terminal:** target/family mismatch, unsupported capability, malformed
-  payload or derivation, invalid signer response, BIP-110 violation,
+  payload or derivation, invalid signer response,
   unsupported/unclassified Taproot or Tapscript context, malformed or invalid
   proof, evidence-binding mismatch, expired evidence, verifier identity
   mismatch, policy block, or a required finality failure that the operation
@@ -201,7 +185,6 @@ verification result into success.
   invoking the signer.
 - Reject empty messages, invalid digest lengths, invalid public metadata, and
   mismatched response derivation.
-- Reject any BIP-110 violation from the enabled validator and reject unknown
   transaction context instead of treating it as compliant.
 - Require a real, policy-compatible `ProtocolVerifier` result before a
   finality-dependent action; never treat an unavailable adapter root or
@@ -221,7 +204,6 @@ verification result into success.
 - `Bip110Compliance::default()` is disabled; use `Bip110Compliance::new()` or
   an explicitly enabled configuration when a caller intends to enforce the
   size contract.
-- BIP-110 activation, expiry, UTXO grandfathering, and script-context
   exceptions remain downstream parser/deployment concerns.
 - BIP-322 verification is unavailable in Core after structural parsing as
   described above; use an audited downstream script/signature verifier.
@@ -230,11 +212,9 @@ verification result into success.
 
 - UCS contract: [`src/signing.rs`](../../src/signing.rs) and
   [`docs/SIGNING_ARCHITECTURE.md`](../SIGNING_ARCHITECTURE.md)
-- Protocol verification: [`src/verifier.rs`](../../src/verifier.rs) and
-  [`docs/architecture/PROTOCOL_VERIFIER.md`](../architecture/PROTOCOL_VERIFIER.md)
-- BIP-110 limits and caveats: [`src/control_model/bip110.rs`](../../src/control_model/bip110.rs),
-  [`src/control_model/trust.rs`](../../src/control_model/trust.rs), and
-  [`docs/BIP110_ALIGNMENT.md`](../BIP110_ALIGNMENT.md)
+- Protocol verification: [`src/verifier.rs`](../../src/verifier.rs),
+  [`docs/architecture/PROTOCOL_VERIFIER.md`](../architecture/PROTOCOL_VERIFIER.md),
+  and [`src/control_model/trust.rs`](../../src/control_model/trust.rs)
 - Bitcoin adapter and BIP-322: [`src/adapters/mod.rs`](../../src/adapters/mod.rs)
   and [`src/bitcoin/bip322.rs`](../../src/bitcoin/bip322.rs)
 - Ownership boundaries: [`docs/ARCHITECTURE_BOUNDARIES.md`](../ARCHITECTURE_BOUNDARIES.md)

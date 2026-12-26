@@ -38,7 +38,6 @@ pub struct FixtureManifest {
 #[derive(Debug, Deserialize)]
 pub struct ContractVersions {
     pub universal_chain_signer_api_version: u16,
-    pub bip110_preflight_api_version: u16,
     pub protocol_verifier_evidence_binding_version: u8,
 }
 

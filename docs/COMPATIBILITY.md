@@ -1,68 +1,62 @@
 # Rust and Feature Compatibility
 
+> **Current:** Core `0.4.1`; Core `rust-version = "1.100.0"`; root optional
+> `conxius-enclave-sdk` pin `2.1.0` (rev `5b07d5d`); companion adapter
+> `lib-conxian-core-enclave` pin `=2.0.17`.
+
 ## Supported package floor
 
-`lib-conxian-core` declares `rust-version = "1.98.1"`. Rust `1.98.1` is the
+`lib-conxian-core` declares `rust-version = "1.100.0"`. Rust `1.100.0` is the
 explicit toolchain used by CI. This is a package-wide floor: Cargo exposes one
-`rust-version` for the crate, so the supported floor applies to the default
-and optional feature sets alike.
+`rust-version`, so it applies to the default and optional feature sets alike.
 
 | Surface | Feature selection | Supported Rust | Locked dependency evidence |
 | --- | --- | --- | --- |
-| Package | Any published feature set | `1.98.1+` | The package metadata establishes the single supported floor. |
-| Default graph | `default = []` | `1.98.1+` | The package floor is intentionally shared across every feature set. |
-| Optional SDK graph | `enclave`, category features, or `full-sdk` | `1.98.1+` | Root SDK Git tag `v2.0.17` declares `rust-version = "1.98.1"`. |
+| Package | Any published feature set | `1.100.0+` | Package metadata establishes the single supported floor. |
+| Default graph | `default = []` | `1.100.0+` | Floor shared across every feature set. |
+| Optional SDK graph | `enclave`, category features, or `full-sdk` | `1.100.0+` | Root SDK `v2.1.0` declares `rust-version = "1.98.1"`; the Core floor still applies. |
 
 The default graph may have a lower transitive minimum than the package floor,
-but Rust versions below `1.98.1` are not supported for this crate release. CI
+but Rust versions below `1.100.0` are not supported for this crate release. CI
 runs locked `check`, `test`, and all-target `clippy -D warnings` coverage for
 both the default and all-feature graphs.
 
 ## Optional enclave SDK coordination
 
-The root SDK features select
-[`conxius-enclave-sdk`](https://github.com/Conxian/conxius-enclave-sdk) Git tag
-`v2.0.17`, locked to commit
-`150804eb62489e5fa971349d95aab03640a2a156`. The tag's manifest reports
-package `version = "2.0.17"` and its declared Rust requirement is `1.98.1`.
-Hardware-backed signing, attestation, and policy behavior remain owned by that
-SDK; this crate exposes only the optional dependency and public re-export
-paths.
+The root SDK features select `conxius-enclave-sdk` Git tag `v2.1.0`, locked to
+commit `5b07d5d0687b2888fca3325143e4ff762f360369`. The tag's manifest reports
+package `version = "2.1.0"` and `rust-version = "1.98.1"`. Hardware-backed
+signing, attestation, and policy behavior remain owned by that SDK; this crate
+exposes only the optional dependency and public re-export paths.
+
+The separate companion adapter `addons/lib-conxian-core-enclave` targets the
+exact published `conxius-enclave-sdk =2.0.17` API and keeps Core's default
+features SDK-independent.
 
 When upgrading `conxius-enclave-sdk`:
 
-1. Review the SDK's declared MSRV and its resolved transitive graph, including
-   Alloy and `ruint` versions.
-2. Keep `Cargo.toml`, CI's explicit toolchain, this matrix, and the release
-   notes synchronized in the same change when the supported floor changes.
-3. Run the locked default and all-feature `check`, `test`, and all-target
-   `clippy -D warnings` commands before publishing either side of the
-   integration.
+1. Review the SDK's declared MSRV and resolved transitive graph (Alloy, ruint).
+2. Keep `Cargo.toml`, CI's toolchain, this matrix, and release notes synchronized.
+3. Run locked default and all-feature `check`, `test`, and all-target `clippy -D warnings`.
 
-Any dependency change requires separate compatibility validation and
-coordination with the SDK release.
+## SDK compatibility harness (historical baseline)
 
-## Opt-in SDK v2.0.17 compatibility evidence
+The opt-in harness at `tests/sdk-compat` was aligned to the `v2.0.17` companion
+API. It remains compile-time/offline evidence for the adapter-owned trust-tier
+mapping, serde round trips, BIP-110 preflight fixtures, and fail-closed policy
+checks. It does not claim production signing, settlement, hardware attestation,
+WASM readiness, or unconditional SDK support.
 
-The release-compatibility harness is a separate, non-published workspace package
-at [`tests/sdk-compat`](../tests/sdk-compat). It is opt-in through the local
-`run` feature and does not add an SDK, simulator, or mock dependency to Core's
-default production graph.
-
-### Evidence baseline
-
-The historical `v2.0.11` baseline (below) documents the original release
-checkpoint; the harness has since been aligned to `v2.0.17` to match the root
-optional dependency and the published crate.
+### Evidence baseline (v2.0.17 harness)
 
 | Surface | Exact baseline |
 | --- | --- |
-| Core package | `lib-conxian-core` `0.3.3` |
-| Core Rust floor | `1.98.1` (exactly `1.98.1` in CI and the harness) |
-| SDK formal release | `conxius-enclave-sdk` `2.0.17` |
-| SDK release tag | `v2.0.17` at commit `150804eb62489e5fa971349d95aab03640a2a156` |
-| SDK release Rust floor | `1.98.1` as declared by the current release manifest |
-| Lockfile provenance | Root `Cargo.lock`; SDK Git source `150804eb62489e5fa971349d95aab03640a2a156` |
+| Core package | `lib-conxian-core` `0.4.1` |
+| Core Rust floor | `1.100.0` (CI and harness) |
+| Companion SDK baseline | `conxius-enclave-sdk` `2.0.17` |
+| Companion SDK tag | `v2.0.17` at commit `150804eb62489e5fa971349d95aab03640a2a156` |
+| Root optional SDK | `conxius-enclave-sdk` `2.1.0` at commit `5b07d5d0687b2888fca3325143e4ff762f360369` |
+| SDK declared Rust floor | `1.98.1` (SDK 2.1.0 manifest) |
 
 The SDK release's declared floor is distinct from the Core package floor:
 every harness invocation runs with Rust `1.98.1` because it compiles the
@@ -81,7 +75,6 @@ are:
 | `mock-cloud-enclave` | Supported (`[]`) | Tested only as an explicit opt-in evidence graph |
 | `dev-attestation-bypass` | Supported (`[]`) | Tested only as an explicit non-production evidence graph |
 | `development-simulators` | **Not present** | Documented as unsupported; never requested |
-| `bip110_compliant` | **Not present** | Documented as unsupported; never requested |
 
 `all-supported` is a harness convenience feature that enables both supported
 non-default SDK features. It is not an SDK feature name. The matrix covers Core
@@ -146,54 +139,38 @@ The harness provides compile-time and deterministic offline evidence for:
   stronger); SDK `T4` is observation-only and is not a sign-capable
   `ObserverOnly` mapping;
 - serde round trips for both sides' trust types, SDK signing/attestation DTOs,
-  Core signing fixtures, and Core BIP-110 preflight fixtures;
-- Core canonical BIP-110 limits paired with the SDK's independent
-  `MempoolPolicy` configuration in a test-local evidence record; disabled or
+  and Core signing fixtures;
+- `MempoolPolicy` configuration in a test-local evidence record; disabled or
   non-canonical Core policies and invalid SDK policy values fail closed;
-- the existing deterministic Core signer and BIP-110 fixture boundaries.
 
 The trust mapping is an adapter-owned policy check, not an SDK or Core enum
 mutation. It does not make SDK `T4` production-eligible or authorize a signing
-or settlement operation. The v2.0.17 SDK exposes no
-BIP-110 module, validator, or `bip110_compliant` feature. Accordingly, the
-local BIP-110 evidence record is deliberately not an SDK enforcement claim;
-transaction parsing, classification, policy enforcement, signing, and
-attestation remain owned by their respective downstream layers.
+or settlement operation. Transaction parsing, classification, policy
+enforcement, signing, and attestation remain owned by their respective
+downstream layers.
 
 This artifact does **not** claim production signing, settlement, hardware
 attestation, WASM readiness, unconditional SDK production support, cryptographic
-correctness of either implementation, or downstream runtime adoption.
+correctness, or downstream runtime adoption.
 
 ### Unresolved production gates
 
-The release baseline remains subject to the SDK's unresolved production work:
+- SDK #194 — align SDK policy types with Core control-model contracts
+- SDK #195 — enforce hardware-backed signing and mandatory attestation
+- SDK #198 — fail closed CCTP, account abstraction, asset metadata
+- SDK #200 — harden WASM secret boundary and runtime evidence
+- SDK #202 — complete independent security review and release acceptance
 
-- [SDK #194 — align SDK policy types with Core control-model contracts](https://github.com/Conxian/conxius-enclave-sdk/issues/194)
-- [SDK #195 — enforce hardware-backed signing and mandatory attestation](https://github.com/Conxian/conxius-enclave-sdk/issues/195)
-- [SDK #198 — make CCTP, account abstraction, and asset metadata fail closed](https://github.com/Conxian/conxius-enclave-sdk/issues/198)
-- [SDK #200 — harden the WASM secret boundary and add runtime/platform evidence](https://github.com/Conxian/conxius-enclave-sdk/issues/200)
-- [SDK #202 — complete independent security review and release acceptance evidence](https://github.com/Conxian/conxius-enclave-sdk/issues/202)
-
-[SDK #196](https://github.com/Conxian/conxius-enclave-sdk/issues/196) was
-closed on July 21, 2026 and is not treated as an unresolved gate here; its
-closure does not expand this harness's claims. Core tracking remains
-[CON-1496](https://linear.app/conxian-labs/issue/CON-1496/research-expansion-and-implementation),
-the Core umbrella [#173](https://github.com/Conxian/lib-conxian-core/issues/173),
-and the deterministic downstream fixture work
-[CON-1505](https://linear.app/conxian-labs/issue/CON-1505/core-009-build-deterministic-core-to-downstream-integration-tests).
+SDK #196 closed 2026-07-21 and is not an unresolved gate. Core tracking: CON-1496,
+Core #173, CON-1505.
 
 ## Companion adapter crate
 
-`addons/lib-conxian-core-enclave` targets the Git-tagged
-`conxius-enclave-sdk v2.0.17` release (published as `2.0.17`). It is a separate
-workspace member so the Core default feature graph remains SDK-independent and
-no SDK-to-Core dependency is introduced. The companion adapter depends on both
-Core and the SDK; the SDK package itself remains standalone.
+`addons/lib-conxian-core-enclave` targets the Git-tagged `conxius-enclave-sdk
+v2.0.17` release (published as `2.0.17`). It is a separate workspace member so
+Core's default graph stays SDK-independent and no SDK-to-Core dependency exists.
 
-The root package and companion surfaces all select the same Git tag `v2.0.17`
-(published as `2.0.17` on crates.io).
-
-| Surface | Feature selection | SDK target | Effective Rust | Default bypass features |
+| Surface | Feature selection | SDK target | Effective Rust | Default bypass |
 | --- | --- | --- | --- | --- |
 | `lib-conxian-core-enclave` | Workspace member; no feature flags | Git tag `v2.0.17` | `1.98.1+` workspace floor | None; simulator/mock/dev paths are not enabled |
 | Core SDK features | Optional direct SDK dependency | Git tag `v2.0.17` at `150804eb62489e5fa971349d95aab03640a2a156` | `1.98.1+` | None by default |
@@ -203,10 +180,9 @@ explicit algorithm conversion, a deny-by-default chain/algorithm allowlist,
 deterministic derivation-path rendering, digest-only SHA-256 request
 construction, conservative trust-tier gates, request-bound attestation evidence
 retention, adapter-owned rail/network policy, typed Core envelope replay
-binding, typed public response mapping, and Core-first BIP-110 preflight for
-Bitcoin signing. Provider lifecycle, cryptographic signature/attestation
-verification, replay storage/cache TTL, networking, persistence, telemetry, and
-environment-specific policy remain outside Core and this adapter. Core's
-canonical BIP-110 validator remains authoritative. See
+binding, and typed public response mapping. Provider lifecycle, cryptographic
+signature/attestation verification, replay storage/cache TTL, networking,
+persistence, telemetry, and environment-specific policy remain outside Core and
+this adapter. See
 [`addons/lib-conxian-core-enclave/README.md`](../addons/lib-conxian-core-enclave/README.md)
 and [`SIGNING_ARCHITECTURE.md`](SIGNING_ARCHITECTURE.md).

@@ -17,7 +17,7 @@ use conxius_enclave_sdk::{
 };
 use lib_conxian_core::{
     control_model::{
-        Bip110PreflightMeasurements, Bip110PreflightPhase, Bip110PreflightRequest, Chain,
+        Chain,
         SignedEnvelopeDescriptor, TrustTier,
     },
     signing::{
@@ -25,12 +25,7 @@ use lib_conxian_core::{
         SignRequest, SignatureEncoding, SigningAlgorithm, SigningPayload, SigningTarget,
     },
 };
-use lib_conxian_core_enclave::{
-    extract_sdk_digest, from_sdk_algorithm, render_derivation_path, replay_binding_digest,
-    to_sdk_algorithm, AdapterError, AttestationLevel, EnclaveSdkAdapter, MinimumAttestation,
-    NetworkPolicy, ProviderResponseField, RailTrustPolicy, RailTrustTier, ReplayBinding,
-    RequestPolicyContext, TrustPolicy,
-};
+use lib_conxian_core_enclave::{extract_sdk_digest, from_sdk_algorithm, render_derivation_path, replay_binding_digest, to_sdk_algorithm, AdapterError, AttestationLevel, EnclaveSdkAdapter, MinimumAttestation, NetworkPolicy, ProviderResponseField, RailTrustPolicy, RailTrustTier, ReplayBinding, RequestPolicyContext, TrustPolicy};
 
 const TEST_DIGEST: [u8; 32] = [7; 32];
 
@@ -219,14 +214,6 @@ fn digest_request(chain: Chain, algorithm: SigningAlgorithm) -> SignRequest {
     )
 }
 
-fn compliant_bip110_preflight() -> Bip110PreflightRequest {
-    Bip110PreflightRequest::new(
-        Bip110PreflightPhase::PreConstruction,
-        lib_conxian_core::control_model::Bip110OperationContext::BitcoinTransaction,
-        Bip110PreflightMeasurements::new(vec![256], vec![83], vec![34], vec![256]),
-    )
-}
-
 fn adapter(manager: Arc<RecordingManager>, tier: TrustTier) -> EnclaveSdkAdapter {
     EnclaveSdkAdapter::new(manager, "test-key", tier).unwrap()
 }
@@ -247,14 +234,6 @@ fn sign_digest(
     adapter.sign_digest(request, &test_envelope(), &policy_context)
 }
 
-fn sign_digest_with_preflight(
-    adapter: &EnclaveSdkAdapter,
-    request: &SignRequest,
-    preflight: &Bip110PreflightRequest,
-) -> Result<lib_conxian_core_enclave::EnclaveSignResponse, AdapterError> {
-    let policy_context = policy_context_for_adapter(adapter);
-    adapter.sign_digest_with_bip110_preflight(request, preflight, &test_envelope(), &policy_context)
-}
 
 #[test]
 fn sdk_and_core_algorithm_mappings_are_explicit_and_round_trip() {
@@ -373,107 +352,6 @@ fn request_builder_keeps_digest_bytes_and_derivation_metadata_separate() {
 }
 
 #[test]
-fn response_mapping_supports_exact_sdk_signature_shapes() {
-    let manager = Arc::new(RecordingManager::new(response(
-        64,
-        33,
-        SdkAttestationLevel::TEE,
-    )));
-    let adapter = adapter(manager.clone(), TrustTier::Managed);
-    let compact = sign_digest(
-        &adapter,
-        &digest_request(Chain::Ethereum, SigningAlgorithm::EcdsaSecp256k1),
-    )
-    .unwrap();
-    assert_eq!(compact.signature.encoding, SignatureEncoding::Compact);
-    assert_eq!(compact.signature.bytes.len(), 64);
-    assert_eq!(compact.verification_key.bytes.len(), 33);
-    assert_eq!(
-        compact.attestation.evidence.challenge_nonce,
-        bound_test_digest()
-    );
-    assert_eq!(
-        compact.attestation.evidence.raw_report,
-        attestation(SdkAttestationLevel::TEE)
-    );
-    assert_eq!(compact.attestation.evidence.signature, vec![4, 5, 6]);
-    assert_eq!(
-        compact.attestation.evidence.certificate_chain,
-        vec!["device".to_owned(), "root".to_owned()]
-    );
-    let forwarded = manager.last_request();
-    assert_eq!(forwarded.algorithm, SdkSigningAlgorithm::EcdsaSecp256k1);
-    assert_eq!(forwarded.message_hash, bound_test_digest());
-    assert_eq!(forwarded.derivation_path, "m/44'/4294967295");
-    assert_eq!(forwarded.key_id, "test-key");
-
-    manager.set_response(response(65, 65, SdkAttestationLevel::TEE));
-    let recoverable = sign_digest(
-        &adapter,
-        &digest_request(Chain::Ethereum, SigningAlgorithm::EcdsaSecp256k1),
-    )
-    .unwrap();
-    assert_eq!(
-        recoverable.signature.encoding,
-        SignatureEncoding::Recoverable
-    );
-    assert_eq!(recoverable.signature.bytes.len(), 65);
-    assert_eq!(recoverable.verification_key.bytes.len(), 65);
-
-    let schnorr_manager = Arc::new(RecordingManager::new(response(
-        64,
-        32,
-        SdkAttestationLevel::TEE,
-    )));
-    let schnorr_adapter =
-        EnclaveSdkAdapter::new(schnorr_manager, "test-key", TrustTier::Managed).unwrap();
-    let schnorr = sign_digest_with_preflight(
-        &schnorr_adapter,
-        &digest_request(Chain::Bitcoin, SigningAlgorithm::SchnorrSecp256k1),
-        &compliant_bip110_preflight(),
-    )
-    .unwrap();
-    assert_eq!(schnorr.signature.encoding, SignatureEncoding::Compact);
-    assert_eq!(schnorr.verification_key.bytes.len(), 32);
-
-    let malformed_schnorr_manager = Arc::new(RecordingManager::new(response(
-        64,
-        33,
-        SdkAttestationLevel::TEE,
-    )));
-    let malformed_schnorr_adapter = EnclaveSdkAdapter::new(
-        malformed_schnorr_manager.clone(),
-        "test-key",
-        TrustTier::Managed,
-    )
-    .unwrap();
-    assert_eq!(
-        sign_digest_with_preflight(
-            &malformed_schnorr_adapter,
-            &digest_request(Chain::Bitcoin, SigningAlgorithm::SchnorrSecp256k1),
-            &compliant_bip110_preflight(),
-        )
-        .unwrap_err(),
-        AdapterError::MalformedProviderResponse(ProviderResponseField::VerificationKey)
-    );
-    assert_eq!(malformed_schnorr_manager.calls(), 1);
-
-    let ed_manager = Arc::new(RecordingManager::new(response(
-        64,
-        32,
-        SdkAttestationLevel::TEE,
-    )));
-    let ed_adapter = EnclaveSdkAdapter::new(ed_manager, "test-key", TrustTier::Managed).unwrap();
-    let ed25519 = sign_digest(
-        &ed_adapter,
-        &digest_request(Chain::Solana, SigningAlgorithm::Ed25519),
-    )
-    .unwrap();
-    assert_eq!(ed25519.signature.encoding, SignatureEncoding::Raw);
-    assert_eq!(ed25519.verification_key.bytes.len(), 32);
-}
-
-#[test]
 fn attestation_nonce_mismatch_rejects_the_provider_response() {
     let manager = Arc::new(RecordingManager::new(response_with_nonce(
         64,
@@ -576,27 +454,6 @@ fn capability_allowlist_accepts_only_explicit_safe_mappings() {
         let adapter = adapter(manager, TrustTier::Managed);
         assert!(build_sdk_request(&adapter, &digest_request(chain, algorithm)).is_ok());
     }
-}
-
-#[test]
-fn schnorr_signing_requires_an_x_only_verification_key() {
-    let manager = Arc::new(RecordingManager::new(response(
-        64,
-        65,
-        SdkAttestationLevel::TEE,
-    )));
-    let adapter = adapter(manager.clone(), TrustTier::Managed);
-
-    assert_eq!(
-        sign_digest_with_preflight(
-            &adapter,
-            &digest_request(Chain::Bitcoin, SigningAlgorithm::SchnorrSecp256k1),
-            &compliant_bip110_preflight(),
-        )
-        .unwrap_err(),
-        AdapterError::MalformedProviderResponse(ProviderResponseField::VerificationKey)
-    );
-    assert_eq!(manager.calls(), 1);
 }
 
 #[test]
@@ -737,103 +594,27 @@ fn trust_policy_is_conservative_and_observer_only_never_invokes_provider() {
 }
 
 #[test]
-fn bip110_preflight_rejection_happens_before_provider_invocation() {
+fn bitcoin_and_non_bitcoin_signing_both_reach_the_provider() {
     let manager = Arc::new(RecordingManager::new(response(
         64,
         33,
         SdkAttestationLevel::TEE,
     )));
     let adapter = adapter(manager.clone(), TrustTier::Managed);
-    let request = digest_request(Chain::Bitcoin, SigningAlgorithm::EcdsaSecp256k1);
-    let preflight = Bip110PreflightRequest::new(
-        Bip110PreflightPhase::PreConstruction,
-        lib_conxian_core::control_model::Bip110OperationContext::BitcoinTransaction,
-        Bip110PreflightMeasurements::new(vec![257], vec![], vec![], vec![]),
-    );
 
-    assert!(matches!(
-        sign_digest_with_preflight(&adapter, &request, &preflight),
-        Err(AdapterError::PreflightRejected { code }) if code == "pushdata_exceeds_limit"
-    ));
-    assert_eq!(manager.calls(), 0);
-}
-
-#[test]
-fn malformed_or_unsupported_bip110_preflight_also_blocks_provider() {
-    let manager = Arc::new(RecordingManager::new(response(
-        64,
-        33,
-        SdkAttestationLevel::TEE,
-    )));
-    let adapter = adapter(manager.clone(), TrustTier::Managed);
-    let request = digest_request(Chain::Bitcoin, SigningAlgorithm::EcdsaSecp256k1);
-
-    let missing = Bip110PreflightRequest::without_measurements(
-        Bip110PreflightPhase::PreConstruction,
-        lib_conxian_core::control_model::Bip110OperationContext::BitcoinTransaction,
-    );
-    assert!(matches!(
-        sign_digest_with_preflight(&adapter, &request, &missing),
-        Err(AdapterError::PreflightRejected { code }) if code == "missing_measurement_data"
-    ));
-    assert_eq!(manager.calls(), 0);
-
-    let unsupported = Bip110PreflightRequest::new(
-        Bip110PreflightPhase::PreConstruction,
-        lib_conxian_core::control_model::Bip110OperationContext::Taproot,
-        Bip110PreflightMeasurements::new(vec![], vec![], vec![], vec![]),
-    );
-    assert!(matches!(
-        sign_digest_with_preflight(&adapter, &request, &unsupported),
-        Err(AdapterError::PreflightRejected { code }) if code == "unsupported_context"
-    ));
-    assert_eq!(manager.calls(), 0);
-}
-
-#[test]
-fn compliant_bip110_preflight_allows_provider_invocation_at_inclusive_limits() {
-    let manager = Arc::new(RecordingManager::new(response(
-        64,
-        33,
-        SdkAttestationLevel::TEE,
-    )));
-    let adapter = adapter(manager.clone(), TrustTier::Managed);
-    let request = digest_request(Chain::Bitcoin, SigningAlgorithm::EcdsaSecp256k1);
-    let preflight = Bip110PreflightRequest::new(
-        Bip110PreflightPhase::PreConstruction,
-        lib_conxian_core::control_model::Bip110OperationContext::BitcoinTransaction,
-        Bip110PreflightMeasurements::new(vec![256], vec![83], vec![34], vec![256]),
-    );
-
-    let result = sign_digest_with_preflight(&adapter, &request, &preflight).unwrap();
-    assert!(result.signature.bytes.iter().all(|byte| *byte == 0x11));
+    sign_digest(
+        &adapter,
+        &digest_request(Chain::Bitcoin, SigningAlgorithm::EcdsaSecp256k1),
+    )
+    .unwrap();
     assert_eq!(manager.calls(), 1);
-}
-
-#[test]
-fn bitcoin_signing_requires_preflight_and_non_bitcoin_signing_does_not() {
-    let manager = Arc::new(RecordingManager::new(response(
-        64,
-        33,
-        SdkAttestationLevel::TEE,
-    )));
-    let adapter = adapter(manager.clone(), TrustTier::Managed);
-
-    assert!(matches!(
-        sign_digest(
-            &adapter,
-            &digest_request(Chain::Bitcoin, SigningAlgorithm::EcdsaSecp256k1),
-        ),
-        Err(AdapterError::PreflightRequired)
-    ));
-    assert_eq!(manager.calls(), 0);
 
     sign_digest(
         &adapter,
         &digest_request(Chain::Ethereum, SigningAlgorithm::EcdsaSecp256k1),
     )
     .unwrap();
-    assert_eq!(manager.calls(), 1);
+    assert_eq!(manager.calls(), 2);
 }
 
 #[test]

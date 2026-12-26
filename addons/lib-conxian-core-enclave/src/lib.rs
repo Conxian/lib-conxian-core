@@ -2,8 +2,8 @@
 //! `conxius-enclave-sdk` `2.0.17`.
 //!
 //! This crate is deliberately a companion crate rather than a feature inside
-//! Core. Core remains the owner of canonical request, invariant, trust-tier,
-//! and BIP-110 contracts, while this crate owns the exact SDK mapping and the
+//! Core. Core remains the owner of canonical request, invariant and trust-tier
+//! contracts, while this crate owns the exact SDK mapping and the
 //! injected-manager boundary. It never owns networking, persistence, replay
 //! state, telemetry, attestation verification, or private key material.
 //!
@@ -33,7 +33,7 @@ use conxius_enclave_sdk::enclave::{
 };
 use lib_conxian_core::{
     control_model::{
-        validate_bip110_preflight, validate_signed_envelope_descriptor, Bip110PreflightRequest,
+        validate_signed_envelope_descriptor,
         Chain, ChainFamily, SignedEnvelopeDescriptor, TrustTier,
     },
     signing::{
@@ -491,11 +491,6 @@ pub enum AdapterError {
         algorithm: SigningAlgorithm,
     },
     UnsupportedPublicKeyDerivation(SigningAlgorithm),
-    PreflightRequired,
-    PreflightTargetMismatch,
-    PreflightRejected {
-        code: String,
-    },
     ProviderFailure,
     MalformedProviderResponse(ProviderResponseField),
     MissingAttestation,
@@ -566,15 +561,6 @@ impl fmt::Display for AdapterError {
                 formatter,
                 "public-key derivation is unsupported for {algorithm:?} with SDK 2.0.17"
             ),
-            Self::PreflightRequired => {
-                formatter.write_str("Bitcoin signing requires a compliant Core BIP-110 preflight")
-            }
-            Self::PreflightTargetMismatch => {
-                formatter.write_str("BIP-110 preflight is only valid for a Bitcoin target")
-            }
-            Self::PreflightRejected { code } => {
-                write!(formatter, "Core BIP-110 preflight rejected signing: {code}")
-            }
             Self::ProviderFailure => formatter.write_str("enclave provider failed"),
             Self::MalformedProviderResponse(field) => {
                 write!(formatter, "malformed enclave provider response: {field:?}")
@@ -795,10 +781,7 @@ impl EnclaveSdkAdapter {
             .sdk_request)
     }
 
-    /// Signs an explicit supported digest for a non-Bitcoin target.
-    ///
-    /// Bitcoin targets must use [`Self::sign_digest_with_bip110_preflight`]
-    /// so the Core preflight is evaluated before provider invocation.
+    /// Signs an explicit supported digest for any supported chain.
     pub fn sign_digest(
         &self,
         request: &SignRequest,
@@ -806,41 +789,9 @@ impl EnclaveSdkAdapter {
         policy_context: &RequestPolicyContext,
     ) -> Result<EnclaveSignResponse, AdapterError> {
         self.validate_signing_request(request, policy_context)?;
-        if request.target.chain == Chain::Bitcoin {
-            return Err(AdapterError::PreflightRequired);
-        }
         self.sign_digest_without_preflight(request, descriptor, policy_context)
     }
 
-    /// Runs the exact Core BIP-110 preflight validator before invoking the
-    /// injected SDK manager. Any structural error or size violation returns
-    /// before `EnclaveManager::sign` is called.
-    pub fn sign_digest_with_bip110_preflight(
-        &self,
-        request: &SignRequest,
-        preflight: &Bip110PreflightRequest,
-        descriptor: &SignedEnvelopeDescriptor,
-        policy_context: &RequestPolicyContext,
-    ) -> Result<EnclaveSignResponse, AdapterError> {
-        self.validate_signing_request(request, policy_context)?;
-        let result = validate_bip110_preflight(preflight);
-        if !result.is_compliant {
-            let code = result
-                .findings
-                .first()
-                .map(|finding| finding.code())
-                .unwrap_or("non_compliant");
-            return Err(AdapterError::PreflightRejected {
-                code: code.to_owned(),
-            });
-        }
-
-        if request.target.chain != Chain::Bitcoin {
-            return Err(AdapterError::PreflightTargetMismatch);
-        }
-
-        self.sign_digest_without_preflight(request, descriptor, policy_context)
-    }
 
     /// Derives a public verification key through the exact SDK manager API.
     /// No private key material or raw provider response crosses the boundary.
