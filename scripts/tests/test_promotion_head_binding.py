@@ -72,6 +72,18 @@ class PromotionHeadBindingTests(unittest.TestCase):
             with self.subTest(lane=lane[0]):
                 self.assertEqual([], errors(event(lane)))
 
+    def test_circleci_run_url_is_accepted(self):
+        # CircleCI is the live CI; a real CircleCI run URL must satisfy the evidence pack.
+        circleci_lane = (
+            "staged-to-main",
+            "main",
+            MAIN.replace(
+                "https://github.com/Conxian/policy-test/actions/runs/123456789",
+                "https://app.circleci.com/workflow/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
+            ),
+        )
+        self.assertEqual([], errors(event(circleci_lane)))
+
     def test_actual_head_must_match_encoded_source(self):
         for lane in LANES:
             with self.subTest(lane=lane[0]):
