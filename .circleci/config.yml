@@ -18,6 +18,7 @@ parameters:
 orbs:
   conxian: conxian/ci@0.2.0
 
+jobs:
   publish-crates:
     docker:
       - image: cimg/rust:1.100.0
